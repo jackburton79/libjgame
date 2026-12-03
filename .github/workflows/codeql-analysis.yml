@@ -58,10 +58,7 @@ jobs:
     #    uses a compiled language
 
     - run: |
-       wget https://www.libsdl.org/release/SDL2-2.0.12.tar.gz -O SDL2-2.0.12.tar.gz
-       tar -xzvf SDL2-2.0.12.tar.gz
-       (cd SDL2-2.0.12 && ./configure && make && sudo make install)
-       # make bootstrap
+       sudo apt-get update && sudo apt-get install -y libsdl2-dev zlib1g-dev
        make
 
     - name: Perform CodeQL Analysis

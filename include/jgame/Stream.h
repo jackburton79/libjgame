@@ -48,9 +48,8 @@ public:
 	virtual uint8 ReadByte();
 	uint8 ReadByteAt(off_t offset);
 
-	// TODO: these only work on LE machines for now
-	// Use these only if you need to swap endianess, because they are
-	// not efficient: they read one byte at a time
+	// Numbers in the given byte order, whatever the machine's. They are not
+	// efficient: they read one byte at a time
 	uint16 ReadWordLE();
 	uint16 ReadWordBE();
 	uint32 ReadDWordLE();

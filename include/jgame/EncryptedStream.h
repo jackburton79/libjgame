@@ -24,6 +24,8 @@ public:
 	virtual size_t Size() const;
 
 private:
+	static const size_t kHeaderSize = 2;
+
 	Stream* fEncryptedStream;
 	const uint8* fKey;
 	size_t fKeySize;

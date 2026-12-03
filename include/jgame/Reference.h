@@ -56,7 +56,7 @@ public:
 		}
 	}
 
-	T* operator*() {
+	T& operator*() const {
 		return *fTarget;
 	}
 
@@ -74,6 +74,7 @@ public:
 	template <typename O>
 	Reference& operator=(O* other) {
 		SetTo(other->Target());
+		return *this;
 	}
 
 	bool operator==(const Reference<T>& other) const

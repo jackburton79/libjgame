@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <iostream>
+#include <new>
+#include <stdexcept>
 
 namespace jgame {
 
@@ -47,7 +49,6 @@ SoundEngine::SoundEngine()
 	fBuffer(nullptr),
 	fBufferConverter(nullptr),
 	fBufferActive(false),
-	fPlaying(false),
 	fDevice(0)
 {
 	if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
@@ -141,7 +142,7 @@ SoundEngine::_EnsureDevice()
 
 
 void
-SoundEngine::_LockDevice()
+SoundEngine::_LockDevice() const
 {
 	if (fDevice != 0)
 		SDL_LockAudioDevice(static_cast<SDL_AudioDeviceID>(fDevice));
@@ -149,7 +150,7 @@ SoundEngine::_LockDevice()
 
 
 void
-SoundEngine::_UnlockDevice()
+SoundEngine::_UnlockDevice() const
 {
 	if (fDevice != 0)
 		SDL_UnlockAudioDevice(static_cast<SDL_AudioDeviceID>(fDevice));
@@ -230,7 +231,10 @@ SoundEngine::StartStopAudio()
 bool
 SoundEngine::IsPlaying()
 {
-	return fPlaying;
+	_LockDevice();
+	const bool playing = fBufferActive;
+	_UnlockDevice();
+	return playing;
 }
 
 
@@ -395,11 +399,14 @@ SoundBuffer::SoundBuffer(bool stereo, bool bit16, uint16 sampleRate, uint32 buff
 	f16Bit(bit16),
 	fSampleRate(sampleRate),
 	fData(nullptr),
-	fBufferLength(bufferLen),
+	// whole 16 bit samples, or the last one would be written past the end
+	fBufferLength(std::max<uint32>(2, bufferLen + (bufferLen & 1))),
 	fBufferPos(0),
 	fConsumedPos(0)
 {
-	fData = reinterpret_cast<uint8*>(::calloc(1, bufferLen));
+	fData = reinterpret_cast<uint8*>(::calloc(1, fBufferLength));
+	if (fData == nullptr)
+		throw std::bad_alloc();
 }
 
 
@@ -440,14 +447,16 @@ SoundBuffer::Data()
 void
 SoundBuffer::AddSample(sint16 sample)
 {
-	memcpy(fData + fBufferPos, &sample, sizeof(sample));
-	fBufferPos += sizeof(sample);
+	uint32 next = fBufferPos + sizeof(sample);
+	if (next >= fBufferLength)
+		next = 0;
 
-	if (fBufferPos >= fBufferLength)
-		fBufferPos = 0;
-
-	if (fBufferPos == fConsumedPos)
+	// Checked first: a full buffer stays as it is
+	if (next == fConsumedPos)
 		throw std::runtime_error("Buffer Overflow");
+
+	memcpy(fData + fBufferPos, &sample, sizeof(sample));
+	fBufferPos = next;
 }
 
 
@@ -603,18 +612,20 @@ SoundEngine::PlayStream(AudioStream* stream, float volume, uint32 fadeInMs)
 void
 SoundEngine::StopStream(uint32 fadeOutMs)
 {
-	if (fDevice == 0 || fMusic.finished)
+	if (fDevice == 0)
 		return;
 
 	_LockDevice();
-	if (fadeOutMs == 0) {
-		fMusic.finished = true;
-	} else {
-		fMusic.gainTarget = 0.0f;
-		fMusic.gainStep = fMusic.gain > 0.0f
-			? fMusic.gain * 1000.0f / ((float)fadeOutMs * (float)kMixSampleRate)
-			: 1.0f;
-		fMusic.stopAtTarget = true;
+	if (!fMusic.finished) {
+		if (fadeOutMs == 0) {
+			fMusic.finished = true;
+		} else {
+			fMusic.gainTarget = 0.0f;
+			fMusic.gainStep = fMusic.gain > 0.0f
+				? fMusic.gain * 1000.0f / ((float)fadeOutMs * (float)kMixSampleRate)
+				: 1.0f;
+			fMusic.stopAtTarget = true;
+		}
 	}
 	_UnlockDevice();
 }
@@ -623,21 +634,31 @@ SoundEngine::StopStream(uint32 fadeOutMs)
 void
 SoundEngine::SetStreamVolume(float volume)
 {
+	_LockDevice();
 	fMusic.volume = std::max(0.0f, std::min(1.0f, volume));
+	_UnlockDevice();
 }
 
 
 float
 SoundEngine::StreamVolume() const
 {
-	return fMusic.volume;
+	_LockDevice();
+	const float volume = fMusic.volume;
+	_UnlockDevice();
+	return volume;
 }
 
 
 bool
 SoundEngine::IsStreamPlaying() const
 {
-	return fDevice != 0 && !fMusic.finished;
+	if (fDevice == 0)
+		return false;
+	_LockDevice();
+	const bool playing = !fMusic.finished;
+	_UnlockDevice();
+	return playing;
 }
 
 
@@ -651,7 +672,10 @@ SoundEngine::Stream() const
 uint32
 SoundEngine::StreamPositionMs() const
 {
-	return (uint32)(fMusic.framesPlayed * 1000 / kMixSampleRate);
+	_LockDevice();
+	const uint64 frames = fMusic.framesPlayed;
+	_UnlockDevice();
+	return (uint32)(frames * 1000 / kMixSampleRate);
 }
 
 } // namespace jgame

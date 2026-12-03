@@ -10,8 +10,7 @@
 #include <cstring>
 #include <dirent.h>
 #include <string>
-
-#include <jgame/Path.h>
+#include <strings.h>
 
 namespace jgame {
 
@@ -97,43 +96,68 @@ path_dos_to_unix(char* path)
 }
 
 
+// The entry of `directory` called `name`: that very one if there is one, or
+// else the first that differs only in case. Empty if there is none.
+static std::string
+find_entry(const std::string& directory, const std::string& name)
+{
+	std::string found;
+	DIR* dir = ::opendir(directory.c_str());
+	if (dir == NULL)
+		return found;
+	dirent* entry = NULL;
+	while ((entry = ::readdir(dir)) != NULL) {
+		if (name == entry->d_name) {
+			found = name;
+			break;
+		}
+		if (found.empty() && ::strcasecmp(entry->d_name, name.c_str()) == 0)
+			found = entry->d_name;
+	}
+	::closedir(dir);
+	return found;
+}
+
+
 FILE*
 fopen_case(const char* filename, const char* flags)
 {
 	assert(filename != NULL);
-	assert(::strlen(filename) > 1);
 
-	Storage::Path normalizedFileName(filename);
-	std::string newPath("/");
-	char* start = const_cast<char*>(normalizedFileName.String()) + 1;
-	char* end = start + ::strlen(normalizedFileName.String());
-	size_t where = 0;
-	while ((where = ::strcspn(start, "/")) > 0) {
-		std::string leaf;
-		leaf.append(start, where);
-		DIR* dir = ::opendir(newPath.c_str());
-		if (dir != NULL) {
-			dirent *entry = NULL;
-			while ((entry = ::readdir(dir)) != NULL) {
-				if (!::strcasecmp(entry->d_name, leaf.c_str())) {
-					if (newPath != "/")
-						newPath.append("/");
-					newPath.append(entry->d_name);
-					break;
-				}
+	// Walk the path one component at a time, from the root or from the
+	// current directory
+	const std::string path(filename);
+	std::string resolved = !path.empty() && path[0] == '/' ? "/" : "";
+	const bool mayCreate = ::strpbrk(flags, "wa") != NULL;
+	size_t start = 0;
+	while (start < path.size()) {
+		size_t end = path.find('/', start);
+		if (end == std::string::npos)
+			end = path.size();
+		std::string leaf = path.substr(start, end - start);
+		const bool last = end == path.size();
+		start = end + 1;
+		if (leaf.empty())
+			continue;
+		if (leaf != "." && leaf != "..") {
+			const std::string found = find_entry(resolved.empty() ? "." : resolved, leaf);
+			if (!found.empty())
+				leaf = found;
+			else if (!last || !mayCreate) {
+				errno = ENOENT;
+				return NULL;
 			}
-			::closedir(dir);
 		}
-		start += where + 1;
-		if (start >= end)
-			break;
+		if (!resolved.empty() && resolved.back() != '/')
+			resolved += '/';
+		resolved += leaf;
 	}
 
-	FILE* handle = NULL;
-	if (!::strcasecmp(filename, newPath.c_str()))
-		handle = ::fopen(newPath.c_str(), flags);
-
-	return handle;
+	if (resolved.empty()) {
+		errno = ENOENT;
+		return NULL;
+	}
+	return ::fopen(resolved.c_str(), flags);
 }
 
 
@@ -154,14 +178,33 @@ extension(const char* path)
 size_t
 get_unquoted_string(char* dest, char* source, size_t size)
 {
+	char* end = source;
+	while (end < source + size && *end != '\0')
+		end++;
+	// (the closing quote may be the character at `size` itself)
+	if (end == source + size && *end == '"')
+		end++;
+
 	char* name = source;
-	char* nameEnd = name + size;
-	while (*name == '"')
+	while (name < end && *name == '"')
 		name++;
-	while (*nameEnd != '"')
+
+	// The last quote; with none after the opening ones, all that is left
+	char* nameEnd = end;
+	while (nameEnd > name && *(nameEnd - 1) != '"')
 		nameEnd--;
+	if (nameEnd > name)
+		nameEnd--;
+	else if (name < end)
+		nameEnd = end;
+	else if (name > source) {
+		// nothing but quotes
+		name = nameEnd = end - 1;
+	}
+
+	const size_t length = nameEnd - name;
 	*nameEnd = '\0';
-	::strncpy(dest, name, size);
+	::strncpy(dest, name, length < size ? length + 1 : size);
 
 	return nameEnd - source;
 }

@@ -154,10 +154,10 @@ Stream::ReadWordBE()
 uint16
 Stream::ReadWordLE()
 {
-	uint16 result;
-	if (Read(&result, sizeof(result)) != sizeof(result))
-		throw std::runtime_error("ReadWordLE() read error");
-	return result;
+	uint8 result1 = ReadByte();
+	uint8 result2 = ReadByte();
+
+	return (uint16)(result1 | (result2 << 8));
 }
 
 
@@ -174,10 +174,10 @@ Stream::ReadDWordBE()
 uint32
 Stream::ReadDWordLE()
 {
-	uint32 result;
-	if (Read(&result, sizeof(result)) != sizeof(result))
-		throw std::runtime_error("ReadDWordLE() read error");
-	return result;
+	uint32 result1 = ReadWordLE();
+	uint32 result2 = ReadWordLE();
+
+	return result1 | (result2 << 16);
 }
 
 
@@ -205,10 +205,10 @@ Stream::ReadWordBEAt(off_t offset)
 uint16
 Stream::ReadWordLEAt(off_t offset)
 {
-	uint16 result;
-	if (ReadAt(offset, &result, sizeof(result)) != sizeof(result))
-		throw std::runtime_error("ReadWordLEAt() read error");
-	return result;
+	uint8 result1 = ReadByteAt(offset);
+	uint8 result2 = ReadByteAt(offset + 1);
+
+	return (uint16)(result1 | (result2 << 8));
 }
 
 
@@ -225,10 +225,10 @@ Stream::ReadDWordBEAt(off_t offset)
 uint32
 Stream::ReadDWordLEAt(off_t offset)
 {
-	uint32 result;
-	if (ReadAt(offset, &result, sizeof(result)) != sizeof(result))
-		throw std::runtime_error("ReadDWordLEAt() read error");
-	return result;
+	uint32 result1 = ReadWordLEAt(offset);
+	uint32 result2 = ReadWordLEAt(offset + sizeof(uint16));
+
+	return result1 | (result2 << 16);
 }
 
 

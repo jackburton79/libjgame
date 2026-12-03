@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <iostream>
+#include <stdexcept>
 
 #include <jgame/Bitmap.h>
 #include <jgame/GraphicsEngine.h>
@@ -46,6 +48,7 @@ GraphicsEngine::GraphicsEngine()
 	fRenderContext(nullptr),
 	fScreen(nullptr),
 	fFlags(0),
+	fFade(255),
 	fOldDepth(0),
 	fOldFlags(0)
 {
@@ -64,7 +67,8 @@ GraphicsEngine::GraphicsEngine()
 
 GraphicsEngine::~GraphicsEngine()
 {
-	fScreen->Release();
+	if (fScreen != nullptr)
+		fScreen->Release();
 	delete fRenderContext;
 	SDL_Quit();
 }
@@ -103,12 +107,15 @@ GraphicsEngine::Destroy()
 {
 	delete sGraphicsEngine;
 	sGraphicsEngine = nullptr;
+	GFX::DestroyGlobalPalettes();
 }
 
 
 void
 GraphicsEngine::SetClipping(const GFX::rect* rect)
 {
+	if (fScreen == nullptr)
+		return;
 	if (rect != nullptr) {
 		SDL_Rect sdlRect;
 		GFXRectToSDLRect(rect, &sdlRect);
@@ -122,6 +129,8 @@ bool
 GraphicsEngine::BlitToScreen(const Bitmap* sourceBitmap,
 					  const GFX::point& position)
 {
+	if (fScreen == nullptr)
+		return false;
 	SDL_Rect sdlDestRect = {
 		position.x,
 		position.y,
@@ -137,6 +146,8 @@ bool
 GraphicsEngine::BlitToScreen(const Bitmap* source, GFX::rect *sourceRect,
 		GFX::rect *destRect)
 {
+	if (fScreen == nullptr)
+		return false;
 	SDL_Rect sdlSourceRect;
 	SDL_Rect sdlDestRect;
 	SDL_Rect* sdlSourceRectPtr = nullptr;
@@ -164,6 +175,8 @@ bool
 GraphicsEngine::BlitToScreenScaled(const Bitmap* source, GFX::rect *sourceRect,
 		GFX::rect *destRect)
 {
+	if (fScreen == nullptr)
+		return false;
 	SDL_Rect sdlSourceRect;
 	SDL_Rect sdlDestRect;
 	SDL_Rect* sdlSourceRectPtr = nullptr;
@@ -221,61 +234,70 @@ GraphicsEngine::BlitBitmapWithMask(const Bitmap* bitmap,
 		GFX::rect *source, Bitmap *destBitmap, GFX::rect *dest,
 		const Bitmap* mask, GFX::rect *maskRect)
 {
-	uint32 xStart = 0;
-	uint32 yStart = 0;
-	if (dest->x < 0) {
-		xStart -= dest->x;
-		dest->x = 0;
-	}
-	if (dest->y < 0) {
-		yStart -= dest->y;
-		dest->y = 0;
-	}
+	if (dest == nullptr || maskRect == nullptr || mask->BitsPerPixel() != 8)
+		return false;
+
+	// The part of the sprite left of or above the destination is skipped.
+	// (the caller's rect is left alone)
+	const int destX = std::max<int>(dest->x, 0);
+	const int destY = std::max<int>(dest->y, 0);
+	const int xStart = destX - dest->x;
+	const int yStart = destY - dest->y;
 
 	if (!mask->Lock())
 		return false;
 
-	uint8* const maskBase = reinterpret_cast<uint8* const>(mask->Pixels());
-	const uint32 maskPitch = mask->Pitch();
-	const int maskWidth = (int)mask->Width();
-	const int maskHeight = (int)mask->Height();
+	const uint8* const maskBase = reinterpret_cast<const uint8*>(mask->Pixels());
+	const int maskPitch = mask->Pitch();
+	const int maskWidth = mask->Width();
+	const int maskHeight = mask->Height();
+	const int width = bitmap->Width();
+	const int height = bitmap->Height();
 
-	for (uint32 y = yStart; y < bitmap->Height(); y++) {
-		// The mask coordinates (maskRect + iteration offset) can fall outside
-		// the mask bitmap, e.g. when an actor is positioned near or beyond the
-		// area boundary. Clamp every mask access to [0, maskWidth) x
-		// [0, maskHeight) and treat anything outside as fully masked, instead
-		// of reading out of bounds (which segfaults).
-		const int maskY = maskRect->y + (int)(y - yStart);
+	bool success = true;
+	for (int y = yStart; y < height; y++) {
+		// maskRect's corner goes with the sprite's, in both directions. The
+		// mask coordinates can fall outside the mask bitmap, e.g. when an
+		// actor is positioned near or beyond the area boundary: whatever is
+		// outside counts as fully masked.
+		const int maskY = maskRect->y + y;
 		const bool maskRowValid = maskY >= 0 && maskY < maskHeight;
 		const uint8* maskPixels = maskRowValid
-			? maskBase + (uint32)maskY * maskPitch : nullptr;
-		for (uint32 x = xStart; x < bitmap->Width(); x++) {
-			SDL_Rect sourceRect = {0, 0, 1, 1};
-			SDL_Rect destRect = {0, 0, 1, 1};
-			const int maskX = maskRect->x + (int)x;
-			const uint8 maskValue =
-				(maskRowValid && maskX >= 0 && maskX < maskWidth)
-					? maskPixels[maskX] : (uint8)MASK_COMPLETELY;
-			if (maskValue != MASK_COMPLETELY) {
-				if (maskValue == MASK_SHADE) {
-					if (y % 2 != 0 || x % 2 != 0)
-						continue;
-				}
-				sourceRect.x = x;
-				sourceRect.y = y;
-				destRect.x = x - xStart + dest->x;
-				destRect.y = y - yStart + dest->y;
+			? maskBase + maskY * maskPitch : nullptr;
+		auto valueAt = [&](int x) -> uint8 {
+			const int maskX = maskRect->x + x;
+			return maskRowValid && maskX >= 0 && maskX < maskWidth
+				? maskPixels[maskX] : (uint8)MASK_COMPLETELY;
+		};
+		auto isPlain = [&](int x) {
+			const uint8 value = valueAt(x);
+			return value != MASK_COMPLETELY && value != MASK_SHADE;
+		};
 
-				SDL_BlitSurface(bitmap->Surface(), &sourceRect,
-						destBitmap->Surface(), &destRect);
+		for (int x = xStart; x < width;) {
+			const uint8 value = valueAt(x);
+			if (value == MASK_COMPLETELY
+				|| (value == MASK_SHADE && (y % 2 != 0 || x % 2 != 0))) {
+				x++;
+				continue;
 			}
+			// Pixels that are simply drawn go in one blit per run
+			int end = x + 1;
+			if (value != MASK_SHADE) {
+				while (end < width && isPlain(end))
+					end++;
+			}
+			SDL_Rect sourceRect = { x, y, end - x, 1 };
+			SDL_Rect destRect = { x - xStart + destX, y - yStart + destY, end - x, 1 };
+			if (SDL_BlitSurface(bitmap->Surface(), &sourceRect,
+					destBitmap->Surface(), &destRect) != 0)
+				success = false;
+			x = end;
 		}
 	}
 	mask->Unlock();
 
-	// TODO: take into account the return value of the SDL_BlitSurface calls
-	return true;
+	return success;
 }
 
 
@@ -335,10 +357,18 @@ GraphicsEngine::SetVideoMode(uint16 width, uint16 height, uint16 depth,
 
 	// TODO: We don't respect the depth parameter
 	SDL_Surface* surface = SDL_CreateRGBSurface(0, width, height, 32, 0, 0, 0, 0);
+	if (surface == nullptr)
+		throw std::runtime_error("GraphicsEngine: cannot create the screen surface");
 	fRenderContext->SDLTexture = SDL_CreateTexture(fRenderContext->SDLRenderer,
 						SDL_PIXELFORMAT_RGB888,
 						SDL_TEXTUREACCESS_STREAMING,
 						width, height);
+	if (fRenderContext->SDLTexture == nullptr) {
+		SDL_FreeSurface(surface);
+		throw std::runtime_error("GraphicsEngine: cannot create the screen texture");
+	}
+	// A new texture: the fade goes on as it was
+	SDL_SetTextureColorMod(fRenderContext->SDLTexture, fFade, fFade, fFade);
 
 	if (fScreen != nullptr)
 		fScreen->Release();
@@ -453,7 +483,7 @@ GraphicsEngine::RestorePreviousMode()
 GFX::rect
 GraphicsEngine::ScreenFrame() const
 {
-	return fScreen->Frame();
+	return fScreen != nullptr ? fScreen->Frame() : GFX::rect();
 }
 
 
@@ -482,6 +512,8 @@ GraphicsEngine::ScreenBitmap()
 void
 GraphicsEngine::Update()
 {
+	if (fScreen == nullptr)
+		return;
 	SDL_UpdateTexture(fRenderContext->SDLTexture, nullptr,
 			fScreen->Surface()->pixels,
 			fScreen->Surface()->pitch);
@@ -497,6 +529,8 @@ GraphicsEngine::Update()
 bool
 GraphicsEngine::SaveScreenshot(const char* path)
 {
+	if (fScreen == nullptr)
+		return false;
 	if (SDL_SaveBMP(fScreen->Surface(), path) != 0) {
 		std::cerr << "GraphicsEngine::SaveScreenshot(" << path << "): "
 			<< SDL_GetError() << std::endl;
@@ -509,8 +543,11 @@ GraphicsEngine::SaveScreenshot(const char* path)
 void
 GraphicsEngine::SetFade(uint16 value)
 {
-	if (value <= 255)
-		SDL_SetTextureColorMod(fRenderContext->SDLTexture, value, value, value);
+	if (value > 255)
+		return;
+	fFade = static_cast<uint8>(value);
+	if (fRenderContext->SDLTexture != nullptr)
+		SDL_SetTextureColorMod(fRenderContext->SDLTexture, fFade, fFade, fFade);
 }
 
 } // namespace jgame

@@ -32,6 +32,8 @@ public:
 
 	virtual off_t Seek(off_t where, int whence);
 	virtual off_t Position() const;
+	// A new stream that takes over the open file; this one is left closed
+	virtual FileStream* Adopt();
 
 	size_t Size() const;
 	bool EoF();

@@ -20,12 +20,46 @@ namespace jgame {
 
 Timer::timer_map Timer::sNamedTimers;
 
+// The callbacks run on SDL's timer thread: everything that touches the maps,
+// or a Functor in them, holds this lock. A Functor is freed by whoever takes it
+// out of its map, so it is freed once.
 static std::map<SDL_TimerID, Timer::Functor*> sPeriodicTimers;
-// The one-shot callbacks run on SDL's timer thread and take themselves out of
-// sOneShotTimers there: everything that touches it holds this lock. A Functor
-// is freed by whoever takes it out of the map, so it is freed once.
 static std::map<SDL_TimerID, Timer::Functor*> sOneShotTimers;
-static std::mutex sOneShotLock;
+static std::mutex sTimersLock;
+
+// What tells the timers' events from other SDL user events ('JGTM')
+static const Sint32 kTimerEventCode = 0x4a47544d;
+
+
+/* static */
+uint32
+Timer::_EventType()
+{
+	static const uint32 type = SDL_RegisterEvents(1);
+	return type;
+}
+
+
+/* static */
+bool
+Timer::_IsTimerEvent(uint32 type, int32 code)
+{
+	return type == _EventType() && code == kTimerEventCode;
+}
+
+
+void
+Timer::_PostEvent(Functor* functor)
+{
+	SDL_Event event;
+	SDL_zero(event);
+	event.type = _EventType();
+	event.user.type = event.type;
+	event.user.code = kTimerEventCode;
+	event.user.data1 = reinterpret_cast<void*>(functor->Function());
+	event.user.data2 = functor->Parameter();
+	SDL_PushEvent(&event);
+}
 
 Timer::Timer(uint32 delay)
 	:
@@ -54,6 +88,7 @@ Timer::TearDown()
 	}
 	sNamedTimers.clear();
 
+	std::lock_guard<std::mutex> lock(sTimersLock);
 	for (auto [id, functor] : sPeriodicTimers) {
 		// Or it would go on firing with a deleted Functor
 		SDL_RemoveTimer(id);
@@ -61,7 +96,6 @@ Timer::TearDown()
 	}
 	sPeriodicTimers.clear();
 
-	std::lock_guard<std::mutex> lock(sOneShotLock);
 	for (auto [id, functor] : sOneShotTimers) {
 		// Cancel first: without this, a timer whose delay is about to
 		// elapse could still fire (SDL timers run on their own thread)
@@ -111,12 +145,13 @@ Timer::Rearm()
 }
 
 
-static uint32
-oneshot_timer_callback(uint32 interval, void* castToFunctor)
+/* static */
+uint32
+Timer::_OneShotCallback(uint32 interval, void* castToFunctor)
 {
-	Timer::Functor* functor = reinterpret_cast<Timer::Functor*>(castToFunctor);
+	Functor* functor = reinterpret_cast<Functor*>(castToFunctor);
 
-	std::lock_guard<std::mutex> lock(sOneShotLock);
+	std::lock_guard<std::mutex> lock(sTimersLock);
 	// Not in the map: TearDown() cancelled it (and freed it) while this was
 	// already on its way
 	auto i = sOneShotTimers.begin();
@@ -126,38 +161,28 @@ oneshot_timer_callback(uint32 interval, void* castToFunctor)
 		return 0;
 	sOneShotTimers.erase(i);
 
-	SDL_UserEvent userevent;
-	userevent.type = SDL_USEREVENT;
-	userevent.code = 0;
-	userevent.data1 = reinterpret_cast<void*>(functor->Function());
-	userevent.data2 = functor->Parameter();
-
-	SDL_Event event;
-	event.type = SDL_USEREVENT;
-	event.user = userevent;
-	SDL_PushEvent(&event);
-
+	_PostEvent(functor);
 	delete functor;
 
 	return 0;
 }
 
 
-static uint32
-periodic_timer_callback(uint32 interval, void* castToFunctor)
+/* static */
+uint32
+Timer::_PeriodicCallback(uint32 interval, void* castToFunctor)
 {
-	Timer::Functor* functor = reinterpret_cast<Timer::Functor*>(castToFunctor);
+	Functor* functor = reinterpret_cast<Functor*>(castToFunctor);
 
-	SDL_UserEvent userevent;
-	userevent.type = SDL_USEREVENT;
-	userevent.code = 0;
-	userevent.data1 = reinterpret_cast<void*>(functor->Function());
-	userevent.data2 = functor->Parameter();
+	std::lock_guard<std::mutex> lock(sTimersLock);
+	// Not in the map: removed while this was already on its way
+	auto i = sPeriodicTimers.begin();
+	while (i != sPeriodicTimers.end() && i->second != functor)
+		i++;
+	if (i == sPeriodicTimers.end())
+		return 0;
 
-	SDL_Event event;
-	event.type = SDL_USEREVENT;
-	event.user = userevent;
-	SDL_PushEvent(&event);
+	_PostEvent(functor);
 
 	return interval;
 }
@@ -167,11 +192,12 @@ periodic_timer_callback(uint32 interval, void* castToFunctor)
 int
 Timer::AddOneShotTimer(uint32 delay, timer_function func, void* parameter)
 {
+	_EventType();
 	Functor* functor = new Functor(func, parameter);
 	// Held until the timer is in the map, or a short one could fire first,
 	// not find itself, and never run
-	std::lock_guard<std::mutex> lock(sOneShotLock);
-	SDL_TimerID id = SDL_AddTimer(delay, oneshot_timer_callback,
+	std::lock_guard<std::mutex> lock(sTimersLock);
+	SDL_TimerID id = SDL_AddTimer(delay, _OneShotCallback,
 								reinterpret_cast<void*>(functor));
 	if (id == 0) {
 		delete functor;
@@ -186,9 +212,15 @@ Timer::AddOneShotTimer(uint32 delay, timer_function func, void* parameter)
 int
 Timer::AddPeriodicTimer(uint32 interval, timer_function func, void* parameter)
 {
+	_EventType();
 	Functor* functor = new Functor(func, parameter);
-	SDL_TimerID id = SDL_AddTimer(interval, periodic_timer_callback,
+	std::lock_guard<std::mutex> lock(sTimersLock);
+	SDL_TimerID id = SDL_AddTimer(interval, _PeriodicCallback,
 								reinterpret_cast<void*>(functor));
+	if (id == 0) {
+		delete functor;
+		return 0;
+	}
 	sPeriodicTimers[id] = functor;
 	return id;
 }
@@ -197,6 +229,7 @@ Timer::AddPeriodicTimer(uint32 interval, timer_function func, void* parameter)
 void
 Timer::RemovePeriodicTimer(int id)
 {
+	std::lock_guard<std::mutex> lock(sTimersLock);
 	auto t = sPeriodicTimers.find(id);
 	if (t == sPeriodicTimers.end())
 		return;
