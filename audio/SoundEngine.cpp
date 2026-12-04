@@ -84,7 +84,7 @@ SoundEngine::Initialize()
 	try {
 		if (sSoundEngine == nullptr)
 			sSoundEngine = new SoundEngine();
-	} catch (std::exception& e) {
+	} catch (const std::exception& e) {
 		return false;
 	}
 	return true;

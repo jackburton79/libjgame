@@ -105,7 +105,7 @@ Stream::ReadLine(char *buffer, size_t maxSize, char endLine)
 				break;
 			buffer[length++] = static_cast<char>(byte);
 		}
-	} catch (std::exception& e) {
+	} catch (const std::exception& e) {
 		// eof
 	}
 
