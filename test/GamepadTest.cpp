@@ -129,16 +129,28 @@ main()
 	Events::Pump();
 	CHECK(!Keyboard::IsKeyDown(Keyboard::KEY_X), "right trigger let go");
 
-	// Two pads: a key is held while either holds it
+	// Two pads: a key is held while either holds it. (sdl2-compat, which is what "SDL2" is on a Mac with
+	// Homebrew, knows the pads that are really plugged in and turns the id of any other into the same
+	// one, so there the two pads are one)
 	PushButton(0, SDL_CONTROLLER_BUTTON_A, true);
-	PushButton(1, SDL_CONTROLLER_BUTTON_A, true);
-	Events::Pump();
-	PushButton(0, SDL_CONTROLLER_BUTTON_A, false);
-	Events::Pump();
-	CHECK(Keyboard::IsKeyDown(Keyboard::KEY_SPACE), "the other pad still holds it");
-	PushButton(1, SDL_CONTROLLER_BUTTON_A, false);
-	Events::Pump();
-	CHECK(!Keyboard::IsKeyDown(Keyboard::KEY_SPACE), "both let go");
+	PushButton(1, SDL_CONTROLLER_BUTTON_B, true);
+	SDL_Event carried[2];
+	const bool padsAreKept = SDL_PeepEvents(carried, 2, SDL_GETEVENT, SDL_CONTROLLERBUTTONDOWN,
+			SDL_CONTROLLERBUTTONDOWN) == 2
+		&& carried[0].cbutton.which == 0 && carried[1].cbutton.which == 1;
+	if (padsAreKept) {
+		PushButton(0, SDL_CONTROLLER_BUTTON_A, true);
+		PushButton(1, SDL_CONTROLLER_BUTTON_A, true);
+		Events::Pump();
+		PushButton(0, SDL_CONTROLLER_BUTTON_A, false);
+		Events::Pump();
+		CHECK(Keyboard::IsKeyDown(Keyboard::KEY_SPACE), "the other pad still holds it");
+		PushButton(1, SDL_CONTROLLER_BUTTON_A, false);
+		Events::Pump();
+		CHECK(!Keyboard::IsKeyDown(Keyboard::KEY_SPACE), "both let go");
+	} else {
+		std::printf("SKIP: this SDL can't tell pads that aren't plugged in apart\n");
+	}
 
 	// A pad taken away lets go of what it held
 	PushButton(2, SDL_CONTROLLER_BUTTON_A, true);
