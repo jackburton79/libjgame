@@ -101,14 +101,23 @@ main()
 	Events::Pump();
 	CHECK(!Events::CameToForeground(), "coming back lasts one pump");
 
-	// The Back key of a phone is Escape
+	// The Back key of a phone is Escape. (sdl2-compat, which is what "SDL2" is on a Mac with Homebrew,
+	// has no scancode for it: the event comes out as an unknown key, so there is nothing to check there)
 	SDL_Event back;
 	SDL_zero(back);
 	back.type = SDL_KEYDOWN;
+	back.key.state = SDL_PRESSED;
 	back.key.keysym.scancode = SDL_SCANCODE_AC_BACK;
 	SDL_PushEvent(&back);
-	Events::Pump();
-	CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE), "Back presses Escape");
+	SDL_Event carried;
+	if (SDL_PeepEvents(&carried, 1, SDL_PEEKEVENT, SDL_KEYDOWN, SDL_KEYDOWN) == 1
+		&& carried.key.keysym.scancode == SDL_SCANCODE_AC_BACK) {
+		Events::Pump();
+		CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE), "Back presses Escape");
+	} else {
+		std::printf("SKIP: this SDL can't carry the Back key\n");
+		Events::Pump();
+	}
 
 	CHECK(!Events::QuitRequested(), "no quit yet");
 	pushApp(SDL_APP_TERMINATING);
