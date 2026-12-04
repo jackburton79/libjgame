@@ -141,11 +141,20 @@ main()
 	PushFinger(SDL_FINGERDOWN, 6, 280, 160);
 	Events::Pump();
 	CHECK(Keyboard::IsKeyDown(Keyboard::KEY_SPACE), "held again");
+	// (sdl2-compat, which is what "SDL2" is on a Mac with Homebrew, has no scancode for the Back key: it
+	// comes out as an unknown key, so there is nothing to check there)
 	PushKey(SDL_SCANCODE_AC_BACK, true);
-	Events::Pump();
-	CHECK(TouchControls::IsActive(), "Back doesn't hide them");
-	CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE), "Back is Escape");
-	PushKey(SDL_SCANCODE_AC_BACK, false);
+	SDL_Event carried;
+	if (SDL_PeepEvents(&carried, 1, SDL_GETEVENT, SDL_KEYDOWN, SDL_KEYDOWN) == 1
+		&& carried.key.keysym.scancode == SDL_SCANCODE_AC_BACK) {
+		PushKey(SDL_SCANCODE_AC_BACK, true);
+		Events::Pump();
+		CHECK(TouchControls::IsActive(), "Back doesn't hide them");
+		CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE), "Back is Escape");
+		PushKey(SDL_SCANCODE_AC_BACK, false);
+	} else {
+		std::printf("SKIP: this SDL can't carry the Back key\n");
+	}
 	PushKey(SDL_SCANCODE_Q, true);
 	Events::Pump();
 	CHECK(!TouchControls::IsActive(), "a keyboard hides them");
