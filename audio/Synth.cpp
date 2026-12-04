@@ -76,7 +76,7 @@ ParseNote(const std::string& text, uint32 sampleRate, Synth::Samples& out, std::
 	for (size_t i = 1; i < words.size(); i++) {
 		char* end = nullptr;
 		number[i - 1] = std::strtof(words[i].c_str(), &end);
-		if (*end != 0) {
+		if (*end != 0 || !std::isfinite(number[i - 1])) {
 			error = "'" + words[i] + "' is not a number (in '" + text + "')";
 			return false;
 		}
@@ -115,6 +115,8 @@ Tone(Wave wave, float fromHz, float toHz, float seconds, float volume, float dec
 	Rng rng(12345);
 	// A short ramp at the start, so the note doesn't click
 	const float attackSamples = 80.0f * sampleRate / kDefaultSampleRate;
+	if (!std::isfinite(seconds) || seconds <= 0)
+		return Samples();
 	int n = (int)(seconds * sampleRate);
 	Samples out(n);
 	float phase = 0;

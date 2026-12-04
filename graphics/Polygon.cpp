@@ -1,9 +1,8 @@
 #include <jgame/Bitmap.h>
 #include <jgame/Polygon.h>
 
-#include <assert.h>
-#include <cstdlib>
-#include <cstring>
+#include <algorithm>
+#include <cstdio>
 #include <stdexcept>
 
 namespace jgame {
@@ -11,24 +10,8 @@ namespace jgame {
 
 Polygon::Polygon()
 	:
-	fPoints(NULL),
-	fCount(0),
 	fFlags(0)
 {
-}
-
-
-Polygon::Polygon(const Polygon& other)
-	:
-	fPoints(NULL)
-{
-	*this = other;
-}
-
-
-Polygon::~Polygon()
-{
-	free(fPoints);
 }
 
 
@@ -67,30 +50,22 @@ Polygon::SetFlags(const uint8 flags)
 bool
 Polygon::AddPoints(GFX::point *points, int32 num)
 {
-	void *newPoints = realloc(fPoints, (fCount + num) * sizeof(GFX::point));
-	if (newPoints == NULL)
-		return false;
+	if (num <= 0)
+		return num == 0;
 
-	fPoints = reinterpret_cast<GFX::point*>(newPoints);
-	memcpy(fPoints + fCount, points, num * sizeof(GFX::point));
-	fCount += num;
+	fPoints.insert(fPoints.end(), points, points + num);
 
 	// Recalculate Bounds
 	// Seems like some polygons in some games have a wrong bounding box.
-	sint16 left = fFrame.x;
-	sint16 top = fFrame.y;
-	sint16 right = fFrame.x + fFrame.w;
-	sint16 bottom = fFrame.y + fFrame.h;
-	for (int32 v = 0; v < fCount; v++) {
-		const GFX::point& point = fPoints[v];
-		if (point.x < left)
-			left = point.x;
-		else if (point.x > right)
-			right = point.x;
-		if (point.y < top)
-			top = point.y;
-		else if (point.y > bottom)
-			bottom = point.y;
+	sint16 left = fPoints[0].x;
+	sint16 top = fPoints[0].y;
+	sint16 right = left;
+	sint16 bottom = top;
+	for (const GFX::point& point : fPoints) {
+		left = std::min(left, point.x);
+		right = std::max(right, point.x);
+		top = std::min(top, point.y);
+		bottom = std::max(bottom, point.y);
 	}
 
 	fFrame.x = left;
@@ -113,14 +88,14 @@ Polygon::AddPoint(const int16 x, const int16 y)
 int32
 Polygon::CountPoints() const
 {
-	return fCount;
+	return static_cast<int32>(fPoints.size());
 }
 
 
 GFX::point
 Polygon::PointAt(int32 i) const
 {
-	if (i < 0 || i >= fCount)
+	if (i < 0 || i >= CountPoints())
 		throw std::range_error("Polygon::PointAt()");
 
 	return fPoints[i];
@@ -130,8 +105,8 @@ Polygon::PointAt(int32 i) const
 void
 Polygon::OffsetBy(int32 x, int32 y)
 {
-	for (int32 v = 0; v < fCount; v++)
-		fPoints[v].OffsetBy( x, y);
+	for (GFX::point& point : fPoints)
+		point.OffsetBy(x, y);
 
 	fFrame.OffsetBy(x, y);
 }
@@ -143,7 +118,7 @@ Polygon::Contains(const int16 x, const int16 y) const
 	if (!fFrame.Contains(x, y))
 		return false;
 	bool contains = false;
-	for (int32 i = 0, j = fCount - 1; i < fCount; j = i++) {
+	for (int32 i = 0, j = CountPoints() - 1; i < CountPoints(); j = i++) {
 		if (((fPoints[i].y > y) != (fPoints[j].y > y)) &&
 				(x < (fPoints[j].x - fPoints[i].x) * (y-fPoints[i].y) / (fPoints[j].y - fPoints[i].y) + fPoints[i].x) )
 			contains = !contains; 
@@ -152,29 +127,14 @@ Polygon::Contains(const int16 x, const int16 y) const
 }
 
 
-Polygon&
-Polygon::operator=(const Polygon& polygon)
-{
-	fPoints = NULL;
-	fCount = polygon.fCount;
-	fFlags = polygon.fFlags;
-	if (fCount > 0) {
-		fPoints = reinterpret_cast<GFX::point*>(malloc(fCount * sizeof(GFX::point)));
-		memcpy(fPoints, polygon.fPoints, fCount * sizeof(GFX::point));
-	}
-	fFrame = polygon.fFrame;
-	return *this;
-}
-
-
 void
 Polygon::Print() const
 {
-	if (fPoints == NULL)
+	if (fPoints.empty())
 		return;
 
 	printf("Vertices:\n");
-	for (int32 v = 0; v < fCount; v++) {
+	for (int32 v = 0; v < CountPoints(); v++) {
 		printf("\tvertex %d: x: %d, y: %d\n",
 			v, fPoints[v].x, fPoints[v].y);
 	}

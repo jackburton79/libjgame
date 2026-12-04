@@ -1,6 +1,7 @@
 #include <jgame/FileStream.h>
 
 #include <cassert>
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
@@ -15,7 +16,9 @@ static const int FLAGS_MASK = 0xFFF8;
 
 
 FileStream::FileStream(const char *filename, int mode)
-{		
+	:
+	fFileHandle(NULL)
+{
 	int status = SetTo(filename, mode);
 	if (status != 0) {
 		std::string error;
@@ -52,7 +55,8 @@ FileStream::SetTo(const char *filename, int mode)
 	
 	switch (accessMode) {
 		case READ_WRITE:
-			flags = "wrb";	
+			// Keeps what the file holds; it is created below if missing
+			flags = "r+b";
 			break;
 		case WRITE_ONLY:
 			flags = "wb";
@@ -62,11 +66,16 @@ FileStream::SetTo(const char *filename, int mode)
 			flags = "rb";
 			break;
 	}
-	
-	if (openFlags & FileStream::IGNORE_CASE)
-		fFileHandle = fopen_case(filename, flags);
-	else
-		fFileHandle = ::fopen(filename, flags);
+
+	if (fFileHandle != NULL) {
+		::fclose(fFileHandle);
+		fFileHandle = NULL;
+	}
+
+	const bool ignoreCase = openFlags & FileStream::IGNORE_CASE;
+	fFileHandle = ignoreCase ? fopen_case(filename, flags) : ::fopen(filename, flags);
+	if (fFileHandle == NULL && accessMode == READ_WRITE && errno == ENOENT)
+		fFileHandle = ignoreCase ? fopen_case(filename, "w+b") : ::fopen(filename, "w+b");
 
 	if (fFileHandle == NULL)
 		return errno;
@@ -79,6 +88,17 @@ bool
 FileStream::IsValid() const
 {
 	return fFileHandle != NULL;
+}
+
+
+/* virtual */
+FileStream*
+FileStream::Adopt()
+{
+	FileStream* newStream = new FileStream();
+	newStream->fFileHandle = fFileHandle;
+	fFileHandle = NULL;
+	return newStream;
 }
 
 

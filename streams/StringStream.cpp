@@ -24,7 +24,8 @@ StringStream::StringStream(const std::string& string)
 	:
 	MemoryStream(string.length() + 1)
 {
-	Write(string.c_str(), string.length());
+	// (not Write(), which would leave the position at the end)
+	memcpy(Data(), string.c_str(), string.length() + 1);
 }
 
 

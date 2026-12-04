@@ -1,5 +1,6 @@
 #include <jgame/Events.h>
 #include <jgame/Keyboard.h>
+#include <jgame/Timer.h>
 
 #include <SDL.h>
 
@@ -58,6 +59,16 @@ main()
 
 	// Timer callbacks run from Pump()
 	int amount = 3;
+	CHECK(Timer::Initialize(), "Timer::Initialize()");
+	CHECK(Timer::AddOneShotTimer(1, OnTimer, &amount) != 0, "no timer id");
+	for (int i = 0; i < 200 && sTimerCalls == 0; i++) {
+		Timer::Wait(5);
+		Events::Pump();
+	}
+	CHECK(sTimerCalls == 3, "timer callback ran");
+	Timer::TearDown();
+
+	// A user event of the game's own is not taken for a timer's
 	SDL_Event user;
 	SDL_zero(user);
 	user.type = SDL_USEREVENT;
@@ -65,7 +76,7 @@ main()
 	user.user.data2 = &amount;
 	SDL_PushEvent(&user);
 	Events::Pump();
-	CHECK(sTimerCalls == 3, "timer callback ran");
+	CHECK(sTimerCalls == 3, "a foreign user event was run");
 
 	// A phone's app going to the background and back
 	const auto pushApp = [](Uint32 type) {

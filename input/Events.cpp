@@ -53,15 +53,18 @@ Events::Pump()
 				if (!event.key.repeat)
 					Keyboard::_KeyDown(event.key.keysym.scancode);
 				break;
-			case SDL_USEREVENT:
-				// Posted by the timers: data1 is the function, data2 its parameter
-				if (event.user.data1 != nullptr) {
-					timer_function function
-						= reinterpret_cast<timer_function>(event.user.data1);
-					function(event.user.data2);
-				}
-				break;
 			default:
+				// Posted by the timers: data1 is the function, data2 its
+				// parameter. Other user events are none of our business
+				if (event.type >= SDL_USEREVENT) {
+					if (Timer::_IsTimerEvent(event.type, event.user.code)
+						&& event.user.data1 != nullptr) {
+						timer_function function
+							= reinterpret_cast<timer_function>(event.user.data1);
+						function(event.user.data2);
+					}
+					break;
+				}
 				Gamepad::_HandleEvent(event);
 				break;
 		}

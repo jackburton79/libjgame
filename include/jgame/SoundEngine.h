@@ -87,6 +87,7 @@ public:
 
 	bool InitBuffers(bool stereo, bool bit16, uint16 sampleRate, uint32 bufferLen);
 	void DestroyBuffers();
+	// The audio thread reads from it: hold Lock() while adding samples
 	SoundBuffer* Buffer();
 
 	bool Lock();
@@ -129,7 +130,6 @@ private:
 	SoundBuffer* fBuffer;
 	void* fBufferConverter;		// the raw buffer's PCM to the mixer's format
 	bool fBufferActive;
-	bool fPlaying;
 	uint32 fDevice;				// the SDL_AudioDeviceID, 0 until opened
 
 	static const uint8 kMaxOneShots = 8;
@@ -139,8 +139,8 @@ private:
 	std::vector<float> fGainScratch;
 
 	bool _EnsureDevice();
-	void _LockDevice();
-	void _UnlockDevice();
+	void _LockDevice() const;
+	void _UnlockDevice() const;
 
 	void _Mix(int16* out, uint32 frames);
 	void _MixStream(int32* mix, uint32 frames);

@@ -85,7 +85,11 @@ public:
 	uint32 MapRGBColor(const uint8 r, const uint8 g, const uint8 b);
 
 	// Flip / Mirror
+	// A mirrored copy, made the first time and then kept: what is drawn on
+	// this bitmap afterwards doesn't show in it
 	Bitmap* GetMirrored() const;
+	// Mirrors the bitmap itself, and moves its position left by its width
+	// (not below 0)
 	void Mirror();
 	void Flip();
 

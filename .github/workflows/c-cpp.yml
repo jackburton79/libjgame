@@ -36,6 +36,23 @@ jobs:
         (cd _cmake && ctest --output-on-failure)
         cmake -S examples -B _cmake-example && cmake --build _cmake-example -j$(nproc)
 
+  # The tests again, with AddressSanitizer and UndefinedBehaviorSanitizer. (Leaks are not looked for:
+  # SDL and the tests themselves leave things to the end of the process)
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+    - name: sdl-install
+      run: sudo apt update && sudo apt install -y libsdl2-dev
+    - uses: actions/checkout@v6
+    - name: build
+      run: |
+        cmake -S . -B _asan -DCMAKE_BUILD_TYPE=Debug \
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined" \
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+        cmake --build _asan -j$(nproc)
+    - name: run-tests
+      run: cd _asan && ASAN_OPTIONS=detect_leaks=0 ctest --output-on-failure
+
   # The Android project (android/), building the example into an APK. The runner has the SDK; the NDK
   # and CMake the project asks for are installed by Gradle
   android:

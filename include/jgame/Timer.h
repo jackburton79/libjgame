@@ -48,7 +48,16 @@ public:
 	};
 
 private:
+	friend class Events;
+
 	Timer(uint32 delay);
+
+	// The SDL event the callbacks are posted with, for Events::Pump() to run
+	static uint32 _EventType();
+	static bool _IsTimerEvent(uint32 type, int32 code);
+	static void _PostEvent(Functor* functor);
+	static uint32 _OneShotCallback(uint32 interval, void* functor);
+	static uint32 _PeriodicCallback(uint32 interval, void* functor);
 
 	uint32 fDelay;
 	uint32 fExpirationTime;

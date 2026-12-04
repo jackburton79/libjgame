@@ -87,6 +87,7 @@ private:
 
 	Bitmap* fScreen;
 	uint16 fFlags;
+	uint8 fFade;
 	GFX::point fRenderingOffset;
 
 	GFX::rect fOldRect;

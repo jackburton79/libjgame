@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <stdexcept>
 #include <vector>
 
 #include "SDL.h"
@@ -85,12 +86,15 @@ Bitmap::SetColors(const GFX::Color& color, uint8 start, int num)
 void
 Bitmap::GetPalette(GFX::Palette& palette) const
 {
-	SDL_Color* sdlPalette = fSurface->format->palette->colors;
-	for (uint16 c = 0; c < 256; c++) {
-		palette.colors[c].r = sdlPalette[c].r;
-		palette.colors[c].g = sdlPalette[c].g;
-		palette.colors[c].b = sdlPalette[c].b;
-		palette.colors[c].a = sdlPalette[c].a;
+	const SDL_Palette* sdlPalette = fSurface->format->palette;
+	if (sdlPalette == nullptr)
+		return;
+	const int count = std::min(sdlPalette->ncolors, 256);
+	for (int c = 0; c < count; c++) {
+		palette.colors[c].r = sdlPalette->colors[c].r;
+		palette.colors[c].g = sdlPalette->colors[c].g;
+		palette.colors[c].b = sdlPalette->colors[c].b;
+		palette.colors[c].a = sdlPalette->colors[c].a;
 	}
 }
 
@@ -98,6 +102,8 @@ Bitmap::GetPalette(GFX::Palette& palette) const
 void
 Bitmap::SetPalette(const GFX::Palette& palette)
 {
+	if (fSurface->format->palette == nullptr)
+		return;
 	SDL_Color sdlPalette[256];
 	for (uint16 c = 0; c < 256; c++) {
 		sdlPalette[c].r = palette.colors[c].r;
@@ -106,7 +112,8 @@ Bitmap::SetPalette(const GFX::Palette& palette)
 		sdlPalette[c].a = palette.colors[c].a;
 	}
 
-	SDL_SetPaletteColors(fSurface->format->palette, sdlPalette, 0, 256);
+	SDL_SetPaletteColors(fSurface->format->palette, sdlPalette, 0,
+		std::min(fSurface->format->palette->ncolors, 256));
 }
 
 
@@ -364,29 +371,45 @@ void
 Bitmap::StrokeCircle(const int16& centerX, const int16& centerY, const uint32 radius,
 		const uint32 color)
 {
-	uint32 x = 0;
-	uint32 y = radius;
-	int decision = 3 - 2 * radius;
+	// (signed: y goes below zero when the radius is 0)
+	int x = 0;
+	int y = static_cast<int>(radius);
+	int decision = 3 - 2 * y;
 	while (x <= y) {
 		PutCirclePixels(this, centerX, centerY, x, y, color);
 		if (decision < 0)
 			decision = decision + (4 * x) + 6;
 		else {
 			decision = decision + 4 * (x - y) + 10;
-			y = y - 1;
+			y--;
 		}
 		x++;
 	}
 }
 
 
-// TODO: Quick, lazy and unoptimized implementation
+// Fills up to the outline StrokeCircle() draws for `radius` - 1
 void
 Bitmap::FillCircle(const int16& centerX, const int16& centerY, const uint32 radius,
 		const uint32 color)
 {
-	for (uint32 r = 1; r < radius; r++) {
-		StrokeCircle(centerX, centerY, r, color);
+	if (radius == 0)
+		return;
+	int x = 0;
+	int y = static_cast<int>(radius) - 1;
+	int decision = 3 - 2 * y;
+	while (x <= y) {
+		StrokeLine(centerX - x, centerY + y, centerX + x, centerY + y, color);
+		StrokeLine(centerX - x, centerY - y, centerX + x, centerY - y, color);
+		StrokeLine(centerX - y, centerY + x, centerX + y, centerY + x, color);
+		StrokeLine(centerX - y, centerY - x, centerX + y, centerY - x, color);
+		if (decision < 0)
+			decision = decision + (4 * x) + 6;
+		else {
+			decision = decision + 4 * (x - y) + 10;
+			y--;
+		}
+		x++;
 	}
 }
 
@@ -414,10 +437,18 @@ Bitmap::GetMirrored() const
 }
 
 
+// Upside down
 void
 Bitmap::Flip()
 {
-	std::cerr << "Bitmap::Flip() not implemented" << std::endl;
+	SDL_LockSurface(fSurface);
+	uint8* pixels = reinterpret_cast<uint8*>(fSurface->pixels);
+	const int rowBytes = (fSurface->w * fSurface->format->BitsPerPixel + 7) / 8;
+	for (int top = 0, bottom = fSurface->h - 1; top < bottom; top++, bottom--) {
+		uint8* topRow = pixels + top * fSurface->pitch;
+		std::swap_ranges(topRow, topRow + rowBytes, pixels + bottom * fSurface->pitch);
+	}
+	SDL_UnlockSurface(fSurface);
 }
 
 
@@ -451,14 +482,22 @@ Bitmap::Pixels() const
 }
 
 
+// `data` holds `height` rows of `width` pixels, of the bitmap's depth; what
+// doesn't fit in the bitmap is left out
 void
 Bitmap::ImportData(const void* data, uint32 width, uint32 height)
 {
+	const uint32 bits = fSurface->format->BitsPerPixel;
+	const size_t sourcePitch = ((size_t)width * bits + 7) / 8;
+	const size_t rowBytes = std::min(sourcePitch,
+		((size_t)fSurface->w * bits + 7) / 8);
+	const uint32 rows = std::min(height, (uint32)fSurface->h);
+
 	SDL_LockSurface(fSurface);
 	const uint8 *ptr = reinterpret_cast<const uint8*>(data);
 	uint8 *surfacePixels = reinterpret_cast<uint8*>(fSurface->pixels);
-	for (uint32 y = 0; y < height; y++) {
-		memcpy(surfacePixels, ptr + y * width, width);
+	for (uint32 y = 0; y < rows; y++) {
+		memcpy(surfacePixels, ptr + y * sourcePitch, rowBytes);
 		surfacePixels += fSurface->pitch;
 	}
 	SDL_UnlockSurface(fSurface);
@@ -617,12 +656,14 @@ Bitmap::Mirror()
 DataBitmap::DataBitmap(void* data, uint16 width, uint16 height, uint16 depth, bool ownsData)
 	:
 	Bitmap(SDL_CreateRGBSurfaceFrom(data, width,
-							height, depth, width, 0, 0, 0, 0), true),
+							height, depth, (width * depth + 7) / 8, 0, 0, 0, 0), true),
 	fData(reinterpret_cast<uint8*>(data)),
 	fOwns(ownsData)
 {
 	// SDL_CreateRGBSurfaceFrom doesn't free the passed data,
 	// that's why we have to create a custom Bitmap class
+	if (fSurface == nullptr)
+		throw std::runtime_error("DataBitmap: cannot create surface");
 }
 
 

@@ -3,13 +3,13 @@
 #include <jgame/Bitmap.h>
 #include <jgame/GraphicsDefs.h>
 
+#include <vector>
+
 namespace jgame {
 
 class Polygon {
 public:
 	Polygon();
-	Polygon(const Polygon& polygon);
-	~Polygon();
 
 	GFX::rect Frame() const;
 	void SetFrame(const int16 x_min, const int16 x_max,
@@ -30,11 +30,8 @@ public:
 
 	void Print() const;
 
-	Polygon& operator=(const Polygon&);
-
 private:
-	GFX::point *fPoints;
-	int32 fCount;
+	std::vector<GFX::point> fPoints;
 	GFX::rect fFrame;
 	uint8 fFlags;
 };

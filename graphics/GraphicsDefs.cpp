@@ -406,6 +406,7 @@ DestroyGlobalPalettes()
 	delete kPaletteBlue;
 	delete kPaletteYellow;
 	delete kPaletteBlack;
+	kPaletteRed = kPaletteBlue = kPaletteYellow = kPaletteBlack = nullptr;
 }
 
 
