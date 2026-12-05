@@ -26,6 +26,7 @@ Bitmap::Bitmap(uint16 width, uint16 height, uint16 bitsPerPixel)
 	:
 	AutoDeletingReferenceable(),
 	fMirrored(NULL),
+	fMirrorStale(false),
 	fOffset(GFX::kOrigin),
 	fOwnsSurface(true)
 {
@@ -42,6 +43,7 @@ Bitmap::Bitmap(SDL_Surface* surface, bool ownsSurface)
 	AutoDeletingReferenceable(),
 	fSurface(surface),
 	fMirrored(NULL),
+	fMirrorStale(false),
 	fOffset(GFX::kOrigin),
 	fOwnsSurface(ownsSurface)
 {
@@ -53,7 +55,9 @@ Bitmap::~Bitmap()
 {
 	if (fOwnsSurface)
 		SDL_FreeSurface(fSurface);
-	delete fMirrored;
+	// (not delete: whoever has acquired the mirrored copy keeps it)
+	if (fMirrored != NULL)
+		fMirrored->Release();
 }
 
 
@@ -428,12 +432,31 @@ Bitmap::BlitTo(Bitmap* target, const GFX::point& where) const
 Bitmap*
 Bitmap::GetMirrored() const
 {
+	Bitmap* self = const_cast<Bitmap*>(this);
 	if (fMirrored == NULL) {
-		const_cast<Bitmap*>(this)->fMirrored = Clone();
+		self->fMirrored = Clone();
 		fMirrored->Mirror();
+	} else if (fMirrorStale) {
+		// Made again inside the same Bitmap, so that pointers to it stay good
+		Bitmap* fresh = Clone();
+		fresh->Mirror();
+		std::swap(fMirrored->fSurface, fresh->fSurface);
+		std::swap(fMirrored->fOwnsSurface, fresh->fOwnsSurface);
+		fMirrored->fOffset = fresh->fOffset;
+		// what was mirrored from the copy is old too
+		fMirrored->InvalidateMirror();
+		fresh->Release();
 	}
+	self->fMirrorStale = false;
 
 	return fMirrored;
+}
+
+
+void
+Bitmap::InvalidateMirror()
+{
+	fMirrorStale = true;
 }
 
 

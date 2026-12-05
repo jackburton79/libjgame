@@ -91,6 +91,31 @@ TestBitmaps()
 
 
 static void
+TestMirrorCache()
+{
+	Bitmap* bitmap = new Bitmap(4, 1, 32);
+	bitmap->Clear(0);
+	bitmap->PutPixel(0, 0, 1);
+	Bitmap* mirrored = bitmap->GetMirrored();
+	CHECK(mirrored->GetPixel(3, 0) == 1, "mirrored copy");
+
+	bitmap->PutPixel(1, 0, 2);
+	CHECK(bitmap->GetMirrored()->GetPixel(2, 0) == 0, "the copy is kept");
+	bitmap->InvalidateMirror();
+	CHECK(bitmap->GetMirrored() == mirrored, "made again in the same object");
+	CHECK(mirrored->GetPixel(2, 0) == 2 && mirrored->GetPixel(3, 0) == 1,
+		"with the new contents");
+
+	// An acquired copy outlives the original
+	mirrored->Acquire();
+	bitmap->Release();
+	CHECK(mirrored->RefCount() == 1 && mirrored->GetPixel(3, 0) == 1,
+		"an acquired copy survives");
+	mirrored->Release();
+}
+
+
+static void
 TestSoundBuffer()
 {
 	SoundBuffer buffer(false, true, 22050, 7);
@@ -118,6 +143,7 @@ main()
 	TestPolygon();
 	TestCircles();
 	TestBitmaps();
+	TestMirrorCache();
 	TestSoundBuffer();
 
 	// Destroyed without ever setting a video mode
