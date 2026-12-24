@@ -20,6 +20,8 @@ class Polygon;
 class Bitmap : public AutoDeletingReferenceable {
 public:
 	Bitmap(uint16 width, uint16 height, uint16 bytesPerPixel);
+	// Copies pixels that are ready in memory: `height` rows of `width` pixels, one
+	// after the other, of the bitmap's depth. What doesn't fit is left out.
 	void ImportData(const void *data, uint32 width, uint32 height);
 
 	// Locking
@@ -53,11 +55,12 @@ public:
 	void SetAlpha(uint8 alphaValue, bool on = true);
 
 	// Drawing
-	void PutPixel(int32 x, int32 y, const uint32 color);
-	// The rest are the old methods, to be taken away: Canvas has the same ones,
+	// The old methods, to be taken away: Canvas has the same ones,
 	// that follow its origin and its clipping. (There, StrokeRect() and
 	// FillCircle() are not as big as these: the first is a pixel smaller, as big
 	// as FillRect(), and the second goes a pixel further, up to StrokeCircle())
+	[[deprecated("use Canvas::PutPixel()")]]
+	void PutPixel(int32 x, int32 y, const uint32 color);
 	[[deprecated("use Canvas::StrokeLine()")]]
 	void StrokeLine(int32 xStart, int32 yStart,
 			int32 xEnd, int32 yEnd, const uint32 color);

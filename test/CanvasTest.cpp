@@ -161,7 +161,7 @@ TestScaled(int depth, int targetDepth)
 	Bitmap* sprite = NewBitmap(2, 2, depth);
 	const uint32 key = sprite->MapRGBColor(8, 8, 8);
 	sprite->Clear(sprite->MapRGBColor(248, 248, 248));
-	sprite->PutPixel(0, 0, key);
+	Canvas(sprite).PutPixel(GFX::point(0, 0), key);
 	sprite->SetColorKey(key);
 	Bitmap* target = NewBitmap(kSize, kSize, targetDepth);
 
@@ -195,7 +195,7 @@ TestScaledClip()
 {
 	Bitmap* sprite = NewBitmap(5, 5, 32);
 	for (int i = 0; i < 25; i++)
-		sprite->PutPixel(i % 5, i / 5, 10 * i + 5);
+		Canvas(sprite).PutPixel(GFX::point(i % 5, i / 5), 10 * i + 5);
 	Bitmap* whole = NewBitmap(kSize, kSize, 32);
 	Bitmap* pieces = NewBitmap(kSize, kSize, 32);
 	const GFX::rect dest(1, 1, 13, 12);
@@ -228,7 +228,7 @@ TestIndexed()
 	target->SetPalette(palette);
 	const uint32 pixels[] = { 0, 5, 101, 200 };
 	for (int x = 0; x < 4; x++)
-		sprite->PutPixel(x, 0, pixels[x]);
+		Canvas(sprite).PutPixel(GFX::point(x, 0), pixels[x]);
 	sprite->SetColorKey((uint32)0);
 
 	target->Clear(99);
@@ -255,7 +255,7 @@ TestMasked()
 	Bitmap* mask = new Bitmap(8, 8, 8);
 	for (int y = 0; y < 8; y++) {
 		for (int x = 0; x < 8; x++) {
-			mask->PutPixel(x, y, x < 4 ? GraphicsEngine::MASK_NO_MASK
+			Canvas(mask).PutPixel(GFX::point(x, y), x < 4 ? GraphicsEngine::MASK_NO_MASK
 				: x < 6 ? GraphicsEngine::MASK_SHADE : GraphicsEngine::MASK_COMPLETELY);
 		}
 	}
@@ -340,6 +340,8 @@ TestShapes(int depth)
 		return result;
 	};
 
+	canvas.PutPixel(GFX::point(5, 6), white);
+	CHECK(drawn().Is(5, 6, 6, 7), "%d bit: PutPixel()", depth);
 	canvas.FillRect(GFX::rect(2, 3, 5, 4), white);
 	CHECK(drawn().Is(2, 3, 7, 7), "%d bit: FillRect()", depth);
 	canvas.StrokeRect(GFX::rect(2, 3, 5, 4), white);
@@ -390,6 +392,7 @@ TestShapesOriginAndClip()
 		const char* name;
 		std::function<void(Canvas&)> draw;
 	} shapes[] = {
+		{ "PutPixel()", [&](Canvas& c) { c.PutPixel(GFX::point(6, 6), ink); } },
 		{ "StrokeLine()", [&](Canvas& c) { c.StrokeLine(GFX::point(1, 3), GFX::point(14, 9), ink); } },
 		{ "StrokeRect()", [&](Canvas& c) { c.StrokeRect(GFX::rect(1, 2, 12, 11), ink); } },
 		{ "FillRect()", [&](Canvas& c) { c.FillRect(GFX::rect(1, 2, 12, 11), ink); } },
@@ -445,6 +448,24 @@ TestShapesOriginAndClip()
 }
 
 
+// A bitmap with a transparent colour is kept packed once it has been blitted,
+// and has to be unpacked to be drawn on
+static void
+TestPutPixelAfterBlit()
+{
+	Bitmap* sprite = NewBitmap(8, 8, 32);
+	sprite->SetColorKey((uint32)0);
+	Bitmap* target = NewBitmap(kSize, kSize, 32);
+	Canvas(target).Blit(sprite, GFX::point(0, 0));
+	Canvas(sprite).PutPixel(GFX::point(3, 2), 0x123456);
+	Canvas(target).Blit(sprite, GFX::point(0, 0));
+	CHECK(Drawn(target).Is(3, 2, 4, 3) && target->GetPixel(3, 2) == 0x123456,
+		"PutPixel() on a bitmap that was blitted");
+	target->Release();
+	sprite->Release();
+}
+
+
 static void
 TestPattern()
 {
@@ -492,6 +513,7 @@ main()
 	TestIndexed();
 	TestMasked();
 	TestShapesOriginAndClip();
+	TestPutPixelAfterBlit();
 	TestPattern();
 	TestEngineClipping();
 
