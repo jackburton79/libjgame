@@ -340,6 +340,8 @@ TestShapes(int depth)
 		return result;
 	};
 
+	canvas.PutPixel(GFX::point(5, 6), white);
+	CHECK(drawn().Is(5, 6, 6, 7), "%d bit: PutPixel()", depth);
 	canvas.FillRect(GFX::rect(2, 3, 5, 4), white);
 	CHECK(drawn().Is(2, 3, 7, 7), "%d bit: FillRect()", depth);
 	canvas.StrokeRect(GFX::rect(2, 3, 5, 4), white);
@@ -390,6 +392,7 @@ TestShapesOriginAndClip()
 		const char* name;
 		std::function<void(Canvas&)> draw;
 	} shapes[] = {
+		{ "PutPixel()", [&](Canvas& c) { c.PutPixel(GFX::point(6, 6), ink); } },
 		{ "StrokeLine()", [&](Canvas& c) { c.StrokeLine(GFX::point(1, 3), GFX::point(14, 9), ink); } },
 		{ "StrokeRect()", [&](Canvas& c) { c.StrokeRect(GFX::rect(1, 2, 12, 11), ink); } },
 		{ "FillRect()", [&](Canvas& c) { c.FillRect(GFX::rect(1, 2, 12, 11), ink); } },

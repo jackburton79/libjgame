@@ -411,6 +411,20 @@ Canvas::_MapColor(const GFX::Color& color) const
 
 
 void
+Canvas::PutPixel(const GFX::point& where, uint32 color)
+{
+	Painter(*this, color).Pixel(fOrigin.x + where.x, fOrigin.y + where.y);
+}
+
+
+void
+Canvas::PutPixel(const GFX::point& where, const GFX::Color& color)
+{
+	PutPixel(where, _MapColor(color));
+}
+
+
+void
 Canvas::StrokeLine(const GFX::point& from, const GFX::point& to, uint32 color)
 {
 	Painter(*this, color).Line(fOrigin.x + from.x, fOrigin.y + from.y,

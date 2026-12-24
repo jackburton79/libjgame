@@ -86,6 +86,11 @@ public:
 	bool BlitMasked(const Bitmap* source, const GFX::point& where,
 		const Bitmap* mask, const GFX::point& maskOrigin);
 
+	// To make a picture pixel by pixel, where there is no origin nor clipping to
+	// follow, Bitmap::PutPixel() is quicker
+	void PutPixel(const GFX::point& where, uint32 color);
+	void PutPixel(const GFX::point& where, const GFX::Color& color);
+
 	// Both ends are drawn
 	void StrokeLine(const GFX::point& from, const GFX::point& to, uint32 color);
 	void StrokeLine(const GFX::point& from, const GFX::point& to,
