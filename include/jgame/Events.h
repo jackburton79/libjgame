@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <jgame/SupportDefs.h>
+
 namespace jgame {
 
 // The event pump. Call Pump() once per frame: it refreshes the state
@@ -12,7 +14,11 @@ namespace jgame {
 // and AddPeriodicTimer()), and notes when the user asks to close the window.
 class Events {
 public:
-	static void Pump();
+	// If nothing has happened yet, waits for something to, for `maxWait`
+	// milliseconds at most: for a game that has nothing to do until then, a card
+	// game or a menu, instead of going round in circles. Anything ends the wait, a
+	// timer or a movement of the mouse too.
+	static void Pump(uint32 maxWait = 0);
 
 	static bool QuitRequested();
 	static void RequestQuit();

@@ -499,10 +499,10 @@ SoundBuffer::AvailableData() const
 
 void
 SoundEngine::PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
-	uint16 bitsPerSample, uint32 sampleRate)
+	uint16 bitsPerSample, uint32 sampleRate, float volume)
 {
 	if (data == nullptr || dataSize == 0 || (bitsPerSample != 8 && bitsPerSample != 16)
-			|| channels == 0 || sampleRate == 0)
+			|| channels == 0 || sampleRate == 0 || volume <= 0.0f)
 		return;
 	if (!_EnsureDevice())
 		return;
@@ -527,6 +527,10 @@ SoundEngine::PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 	SDL_FreeAudioStream(converter);
 	if (converted.empty())
 		return;
+	if (volume < 1.0f) {
+		for (int16& sample : converted)
+			sample = (int16)(sample * volume);
+	}
 
 	_LockDevice();
 	int slotIndex = -1;

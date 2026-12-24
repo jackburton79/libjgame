@@ -61,7 +61,7 @@ main()
 	for (int i = 0; i < 20; i++) {
 		engine->PlaySample(mono8.data(), (uint32)mono8.size(), 1, 8, 8000);
 		engine->PlaySample(reinterpret_cast<const uint8*>(stereo16.data()),
-			(uint32)(stereo16.size() * 2), 2, 16, 22050);
+			(uint32)(stereo16.size() * 2), 2, 16, 22050, 0.5f);
 	}
 	CHECK(engine->IsStreamPlaying(), "the stream is playing");
 

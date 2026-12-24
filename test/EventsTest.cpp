@@ -66,6 +66,19 @@ main()
 		Events::Pump();
 	}
 	CHECK(sTimerCalls == 3, "timer callback ran");
+
+	// Pump() can wait: for nothing, or until something happens
+	Events::Pump();
+	uint32 start = Timer::Ticks();
+	Events::Pump(50);
+	CHECK(Timer::Ticks() - start >= 45, "Pump() didn't wait");
+	Timer::AddOneShotTimer(20, OnTimer, &amount);
+	start = Timer::Ticks();
+	Events::Pump(5000);
+	CHECK(sTimerCalls == 6 && Timer::Ticks() - start < 4000, "an event didn't end the wait");
+	PushKey(SDL_SCANCODE_SPACE, 0);
+	Events::Pump(5000);
+	CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_SPACE), "the wait lost an event");
 	Timer::TearDown();
 
 	// A user event of the game's own is not taken for a timer's
@@ -76,7 +89,7 @@ main()
 	user.user.data2 = &amount;
 	SDL_PushEvent(&user);
 	Events::Pump();
-	CHECK(sTimerCalls == 3, "a foreign user event was run");
+	CHECK(sTimerCalls == 6, "a foreign user event was run");
 
 	// A phone's app going to the background and back
 	const auto pushApp = [](Uint32 type) {
