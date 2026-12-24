@@ -19,14 +19,14 @@ main(int, char**)
 	gfx->SetVideoMode(320, 200, 32, GraphicsEngine::VIDEOMODE_PIXELATED);
 	gfx->SetWindowSize(960, 600);
 
-	Bitmap* screen = gfx->ScreenBitmap();
-	Canvas canvas(screen);
 	while (!Events::QuitRequested()) {
 		Events::Pump();
 		if (Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE))
 			Events::RequestQuit();
 
+		Bitmap* screen = gfx->ScreenBitmap();
 		screen->Clear(screen->MapRGBColor(20, 20, 60));
+		Canvas canvas(screen);
 		Font::Builtin().DrawCentered(canvas, 160, 90, "HELLO JGAME",
 			screen->MapRGBColor(255, 255, 255), 4);
 		gfx->Update();

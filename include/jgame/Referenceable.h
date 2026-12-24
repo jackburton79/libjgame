@@ -11,10 +11,13 @@
 
 namespace jgame {
 
+// Counts the references to an object. A new one has one, its maker's.
+// (The count is not protected: use an object from one thread only)
 class Referenceable {
 public:
 	Referenceable(int32 initialRefCount = 1);
 	void Acquire();
+	// True if it was the last one
 	bool Release();
 
 	int32 RefCount() const;

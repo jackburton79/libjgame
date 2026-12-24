@@ -1,6 +1,7 @@
-# The example as a CMake project: on a computer the program `minimal`, on
-# Android the libmain.so of an APK (libjgame/android builds it with
-# ./gradlew assembleDebug -Pjgame.game=../examples)
+# The examples as a CMake project. minimal.cpp is, on a computer, the program
+# `minimal`, and on Android the libmain.so of an APK (libjgame/android builds it
+# with ./gradlew assembleDebug -Pjgame.game=../examples). drawing.cpp is for
+# computers only.
 cmake_minimum_required(VERSION 3.16)
 project(jgame_minimal LANGUAGES CXX)
 
@@ -16,3 +17,8 @@ else()
 	add_executable(minimal minimal.cpp)
 endif()
 target_link_libraries(${MINIMAL_TARGET} PRIVATE jgame)
+
+if(NOT ANDROID)
+	add_executable(drawing drawing.cpp)
+	target_link_libraries(drawing PRIVATE jgame)
+endif()

@@ -43,6 +43,7 @@ union SDL_Event;
 namespace jgame {
 
 class Bitmap;
+class Canvas;
 
 class TouchControls {
 public:
@@ -83,7 +84,11 @@ public:
 	// buttons there were.
 	static void UseDefaultLayout(uint16 width, uint16 height);
 
-	// Draws the stick and the buttons, half see-through, when IsActive()
+	// Draws the stick and the buttons, half see-through, when IsActive(). The
+	// canvas is one on the screen with its origin at (0, 0): the fingers don't know
+	// of another one.
+	static void Draw(Canvas& canvas);
+	[[deprecated("use the one with a Canvas")]]
 	static void Draw(Bitmap* target);
 
 private:

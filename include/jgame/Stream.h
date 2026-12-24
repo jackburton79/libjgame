@@ -1,3 +1,16 @@
+/*
+ * Stream.h
+ *
+ * Bytes to read and maybe to write, from a file (FileStream), from memory
+ * (MemoryStream, StringStream) or decrypted from another stream
+ * (EncryptedStream). A stream does what it can: the methods it doesn't have
+ * throw std::runtime_error.
+ *
+ * Read() and Write() go on from Position() and move it, ReadAt() and WriteAt()
+ * take a position and leave it alone. They return how many bytes it was, which
+ * may be less than asked, 0 or -1 at the end. The ones that give a value
+ * (ReadByte(), ReadWordLE(), operator>>...) throw if there is not enough.
+ */
 #pragma once
 
 #include <cstdio>
@@ -15,6 +28,8 @@ public:
 	virtual ssize_t Read(void *dst, size_t size);
 	virtual ssize_t ReadAt(off_t pos, void *dst, size_t size) = 0;
 
+	// A line, without its end, cut if it doesn't fit in `maxSize` bytes with the
+	// final 0. Null at the end of the stream.
 	char *ReadLine(char *buffer, size_t maxSize, char endLine = '\n');
 
 	bool Eof() const { return (size_t)Position() >= Size(); };
@@ -82,8 +97,13 @@ public:
 			throw std::runtime_error("ReadAt() exception");
 	};
 
+	// A copy with data of its own
 	virtual Stream* Clone() const;
+	// A new stream that takes over what this one has: this one is left empty, to be
+	// deleted
 	virtual Stream* Adopt();
+	// `size` bytes from `pos`, as a stream. It reads from this one, which must last
+	// as long.
 	Stream* SubStream(off_t pos, size_t size);
 
 	void Dump();
