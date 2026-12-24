@@ -289,12 +289,11 @@ TestMasked()
 static void
 TestEngineClipping()
 {
-	if (!GraphicsEngine::Initialize()) {
+	if (!GraphicsEngine::Initialize("test", kSize, kSize)) {
 		CHECK(false, "cannot initialize the graphics engine");
 		return;
 	}
 	GraphicsEngine* gfx = GraphicsEngine::Get();
-	gfx->SetVideoMode(kSize, kSize, 32, GraphicsEngine::VIDEOMODE_WINDOWED);
 	Bitmap* screen = gfx->ScreenBitmap();
 	screen->Clear(0);
 	Bitmap* sprite = NewBitmap(kSize, kSize, 32);

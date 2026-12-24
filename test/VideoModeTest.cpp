@@ -7,6 +7,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 using namespace jgame;
 
@@ -24,15 +25,12 @@ int
 main()
 {
 	SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
-	if (!GraphicsEngine::Initialize()) {
+	if (!GraphicsEngine::Initialize("a title", 320, 240, 3, GraphicsEngine::VIDEOMODE_PIXELATED)) {
 		std::printf("FAIL: cannot initialize the graphics engine\n");
 		return EXIT_FAILURE;
 	}
 
 	GraphicsEngine* gfx = GraphicsEngine::Get();
-	gfx->SetVideoMode(320, 240, 32,
-		GraphicsEngine::VIDEOMODE_WINDOWED | GraphicsEngine::VIDEOMODE_PIXELATED);
-	gfx->SetWindowSize(960, 720);
 
 	CHECK(gfx->ScreenFrame().w == 320 && gfx->ScreenFrame().h == 240,
 		"the screen took the window's size");
@@ -43,6 +41,8 @@ main()
 	if (window != nullptr)
 		SDL_GetWindowSize(window, &width, &height);
 	CHECK(width == 960 && height == 720, "the window didn't take its size");
+	CHECK(window != nullptr && std::strcmp(SDL_GetWindowTitle(window), "a title") == 0,
+		"the window didn't take its title");
 
 	// Drawing and showing still work
 	Bitmap* screen = gfx->ScreenBitmap();
@@ -89,6 +89,16 @@ main()
 		"the second video mode has the wrong size");
 	gfx->Update();
 
+	GraphicsEngine::Destroy();
+
+	// Started in full screen, the window has its size when it comes out of it
+	CHECK(GraphicsEngine::Initialize("test", 320, 240, 2, GraphicsEngine::VIDEOMODE_FULLSCREEN),
+		"cannot start in full screen");
+	gfx = GraphicsEngine::Get();
+	CHECK(gfx->IsFullscreen(), "it didn't start in full screen");
+	gfx->SetFullscreen(false);
+	SDL_GetWindowSize(gfx->Window(), &width, &height);
+	CHECK(width == 640 && height == 480, "the window lost its scale in full screen");
 	GraphicsEngine::Destroy();
 
 	if (sFailures == 0)

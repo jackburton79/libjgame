@@ -26,13 +26,12 @@ int
 main()
 {
 	SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
-	if (!GraphicsEngine::Initialize()) {
+	if (!GraphicsEngine::Initialize("test", 64, 64)) {
 		std::printf("FAIL: cannot initialize the graphics engine\n");
 		return EXIT_FAILURE;
 	}
 
 	GraphicsEngine* gfx = GraphicsEngine::Get();
-	gfx->SetVideoMode(64, 64, 32, GraphicsEngine::VIDEOMODE_WINDOWED);
 	Bitmap* screen = gfx->ScreenBitmap();
 	const uint32 black = screen->MapRGBColor(0, 0, 0);
 	const uint32 white = screen->MapRGBColor(255, 255, 255);

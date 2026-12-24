@@ -11,14 +11,12 @@ using namespace jgame;
 int
 main(int, char**)
 {
-	if (!GraphicsEngine::Initialize() || !Timer::Initialize())
+	// A screen of 320 by 200 pixels, three times bigger in the window
+	if (!GraphicsEngine::Initialize("jgame", 320, 200, 3, GraphicsEngine::VIDEOMODE_PIXELATED)
+		|| !Timer::Initialize())
 		return 1;
 
 	GraphicsEngine* gfx = GraphicsEngine::Get();
-	gfx->SetWindowCaption("jgame");
-	gfx->SetVideoMode(320, 200, 32, GraphicsEngine::VIDEOMODE_PIXELATED);
-	gfx->SetWindowSize(960, 600);
-
 	while (!Events::QuitRequested()) {
 		Events::Pump();
 		if (Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE))

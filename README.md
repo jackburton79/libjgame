@@ -134,13 +134,12 @@ using namespace jgame;
 
 int main(int, char**)
 {
-	if (!GraphicsEngine::Initialize() || !Timer::Initialize())
+	// A screen of 320 by 200 pixels, three times bigger in the window
+	if (!GraphicsEngine::Initialize("jgame", 320, 200, 3, GraphicsEngine::VIDEOMODE_PIXELATED)
+		|| !Timer::Initialize())
 		return 1;
 
 	GraphicsEngine* gfx = GraphicsEngine::Get();
-	gfx->SetVideoMode(320, 200, 32, GraphicsEngine::VIDEOMODE_PIXELATED);
-	gfx->SetWindowSize(960, 600);
-
 	while (!Events::QuitRequested()) {
 		Events::Pump();
 		if (Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE))
@@ -207,6 +206,7 @@ taken away: the compiler warns about each call. A game built with `-Werror` need
 | `bitmap->FillCircle()` | `canvas.FillCircle()`: a pixel larger, take 1 from the radius for the same picture |
 | `bitmap->FillRectDithered(rect, color, level)` | `canvas.FillRect(rect, color, Pattern::Dither(level))` |
 | `font.DrawText(bitmap, ...)`, `DrawCentered()`, `TouchControls::Draw(bitmap)` | the same with a `canvas` |
+| `GraphicsEngine::Initialize()`, `SetVideoMode()`, `SetWindowSize()`, `SetWindowCaption()` to start | `GraphicsEngine::Initialize(caption, width, height, scale, flags)` |
 | `bitmap->GetMirrored()` | gone: `Clone()`, then `Mirror()` |
 
 The blits don't change the rects they are given any more, and `BlitScaled()`

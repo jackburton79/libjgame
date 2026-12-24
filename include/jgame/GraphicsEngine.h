@@ -1,9 +1,9 @@
 /*
  * GraphicsEngine.h
  *
- * The window and the screen. The screen is a Bitmap as big as SetVideoMode()
- * says: a game draws on it with a Canvas, and Update() shows it, scaled to the
- * window. One frame is:
+ * The window and the screen. The screen is a Bitmap as big as Initialize() says:
+ * a game draws on it with a Canvas, and Update() shows it, scaled to the window.
+ * One frame is:
  *
  *   Events::Pump();
  *   Canvas canvas(gfx->ScreenBitmap());
@@ -23,10 +23,9 @@ class GraphicsEngine {
 public:
 	struct RenderContext;
 
-	// The only one there is: null before Initialize(), which starts SDL's video,
-	// and after Destroy(), which stops SDL altogether
+	// The only one there is: null before Initialize() and after Destroy(), which
+	// stops SDL altogether
 	static GraphicsEngine* Get();
-	static bool Initialize();
 	static void Destroy();
 
 	// What a pixel of the mask does to the one drawn there, in
@@ -78,15 +77,25 @@ public:
 		// Scale the screen to the window without smoothing (for pixel art)
 		VIDEOMODE_PIXELATED = 2
 	};
-	// Makes the window, the first time, and a screen of `width` by `height`
-	// pixels, black. `flags` are VIDEOMODE_FLAGS. The screen has always 32 bits per
-	// pixel, whatever `depth` says. The ScreenBitmap() there was is released.
-	// Throws std::runtime_error if it fails.
+	// Opens a window called `caption` with a screen of `width` by `height` pixels in
+	// it, shown `scale` times bigger. `flags` are VIDEOMODE_FLAGS. False if it can't.
+	static bool Initialize(const char* caption, uint16 width, uint16 height,
+		uint16 scale = 1, uint16 flags = VIDEOMODE_WINDOWED);
+	// Without the window, which the first SetVideoMode() opens
+	[[deprecated("use the one that opens the window")]]
+	static bool Initialize();
+
+	// The rest changes what there is, while the game runs.
+
+	// Another screen, of `width` by `height` pixels, black, in the same window: the
+	// ScreenBitmap() there was is released. Of the `flags` only VIDEOMODE_PIXELATED
+	// counts, for full screen there is SetFullscreen(). It has always 32 bits per
+	// pixel, whatever `depth` says. Throws std::runtime_error if it fails.
 	void SetVideoMode(uint16 width, uint16 height, uint16 depth, uint16 flags);
 	// The window can have a size of its own: the screen is scaled to fit it,
-	// keeping its proportions. A game can then draw at a low resolution and
-	// show it bigger. Call it after SetVideoMode(). Where the window is always
-	// the whole screen (Android, iOS) it does nothing.
+	// keeping its proportions. In full screen it is the size for when the window
+	// comes back. Where the window is always the whole screen (Android, iOS) it does
+	// nothing.
 	void SetWindowSize(uint16 width, uint16 height);
 	// Full screen on and off while the game runs (VIDEOMODE_FULLSCREEN is only
 	// read when the window is made). The window keeps its own size for when
