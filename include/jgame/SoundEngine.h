@@ -101,9 +101,9 @@ public:
 	// audio, one stream at a time), this can overlap with the movie stream and
 	// with other PlaySample() calls, up to kMaxOneShots at a time. If every
 	// slot is busy, the one that has played longest is cut off rather than
-	// dropping the new sound.
+	// dropping the new sound. `volume` is 0-1.
 	void PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
-		uint16 bitsPerSample, uint32 sampleRate);
+		uint16 bitsPerSample, uint32 sampleRate, float volume = 1.0f);
 
 	// Streams `stream` (which the engine takes over, any channel count and
 	// rate) as the music, after stopping the one already playing. `volume` is 0-1; a `fadeInMs` above 0

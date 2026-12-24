@@ -22,9 +22,13 @@ static bool sCameToForeground = false;
 
 /* static */
 void
-Events::Pump()
+Events::Pump(uint32 maxWait)
 {
 	Gamepad::_Initialize();
+	// (Without an event to fill, it leaves the one that came in the queue)
+	if (maxWait > 0)
+		SDL_WaitEventTimeout(nullptr, (int)maxWait);
+
 	Keyboard::_BeginFrame();
 	TouchControls::_BeginFrame();
 	sWentToBackground = sCameToForeground = false;
