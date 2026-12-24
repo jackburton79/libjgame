@@ -24,6 +24,7 @@
 #include <jgame/Log.h>
 #include <jgame/MemoryStream.h>
 #include <jgame/Path.h>
+#include <jgame/Pattern.h>
 #include <jgame/Platform.h>
 #include <jgame/Polygon.h>
 #include <jgame/Reference.h>

@@ -1,5 +1,6 @@
 // The window can be bigger than the screen the game draws on: the screen
 // keeps the video mode's size whatever the window's.
+#include <jgame/Canvas.h>
 #include <jgame/GraphicsEngine.h>
 
 #include <SDL.h>
@@ -46,7 +47,7 @@ main()
 	// Drawing and showing still work
 	Bitmap* screen = gfx->ScreenBitmap();
 	const uint32 color = screen->MapRGBColor(10, 200, 30);
-	screen->FillRect(GFX::rect(0, 0, 320, 240), color);
+	Canvas(screen).FillRect(GFX::rect(0, 0, 320, 240), color);
 	gfx->Update();
 	CHECK(screen->GetPixel(319, 239) == color, "the screen lost what was drawn");
 
@@ -54,8 +55,8 @@ main()
 	// with no colours in between
 	const uint32 red = screen->MapRGBColor(255, 0, 0);
 	const uint32 blue = screen->MapRGBColor(0, 0, 255);
-	screen->FillRect(GFX::rect(0, 0, 160, 240), red);
-	screen->FillRect(GFX::rect(160, 0, 160, 240), blue);
+	Canvas(screen).FillRect(GFX::rect(0, 0, 160, 240), red);
+	Canvas(screen).FillRect(GFX::rect(160, 0, 160, 240), blue);
 	gfx->Update();
 	SDL_Renderer* renderer = gfx->Renderer();
 	uint32 row[960];

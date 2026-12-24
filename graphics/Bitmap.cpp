@@ -20,6 +20,9 @@
 
 #include "SDL.h"
 
+// The deprecated methods use each other
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 namespace jgame {
 
 
