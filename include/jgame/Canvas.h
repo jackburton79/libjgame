@@ -7,7 +7,7 @@
  *
  *   Canvas canvas(screen);
  *   canvas.SetOrigin(window.LeftTop());
- *   canvas.SetClip(GFX::rect(0, 0, window.w, window.h));
+ *   canvas.SetClipping(GFX::rect(0, 0, window.w, window.h));
  *   canvas.Blit(icon, GFX::point(4, 4));
  *
  * The origin and the clipping belong to the canvas, not to the bitmap: they
@@ -53,8 +53,8 @@ public:
 	// now: moving the origin afterwards doesn't move the clipping. It
 	// replaces the clipping there was. The one of the bitmap
 	// (GraphicsEngine::SetClipping()) holds as well.
-	void SetClip(const GFX::rect& rect);
-	void ClearClip();
+	void SetClipping(const GFX::rect& rect);
+	void ClearClipping();
 
 	// `source`, or the part of it in `sourceRect`, with its left top corner in
 	// `where`, as big as it is

@@ -93,7 +93,7 @@ Canvas::Origin() const
 
 
 void
-Canvas::SetClip(const GFX::rect& rect)
+Canvas::SetClipping(const GFX::rect& rect)
 {
 	fHasClip = true;
 	fClipX = fOrigin.x + rect.x;
@@ -104,7 +104,7 @@ Canvas::SetClip(const GFX::rect& rect)
 
 
 void
-Canvas::ClearClip()
+Canvas::ClearClipping()
 {
 	fHasClip = false;
 }

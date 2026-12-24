@@ -110,7 +110,7 @@ TestOriginAndClip()
 		CHECK(drawn().Is(5, 6, 9, 10), "Blit() with an origin");
 
 		// From (4, 4) in the bitmap, wherever the origin goes afterwards
-		canvas.SetClip(GFX::rect(2, 3, 5, 5));
+		canvas.SetClipping(GFX::rect(2, 3, 5, 5));
 		canvas.SetOrigin(GFX::point(0, 0));
 		canvas.Blit(sprite, GFX::point(2, 2));
 		CHECK(drawn().Is(4, 4, 6, 6), "Blit() with a clipping");
@@ -121,27 +121,27 @@ TestOriginAndClip()
 		target->FillRect(GFX::rect(0, 0, 16, 16), 0xFFFFFF);
 		CHECK(drawn().Is(0, 0, 16, 16), "the clipping stayed on the bitmap");
 		Canvas other(target);
-		other.SetClip(GFX::rect(0, 0, 1, 1));
+		other.SetClipping(GFX::rect(0, 0, 1, 1));
 		other.Blit(sprite, GFX::point(0, 0));
 		CHECK(drawn().Is(0, 0, 1, 1), "a second canvas");
 		canvas.Blit(sprite, GFX::point(2, 2));
 		CHECK(drawn().Is(4, 4, 6, 6), "the second canvas changed the clipping of the first");
 
-		canvas.SetClip(GFX::rect(100, 100, 5, 5));
+		canvas.SetClipping(GFX::rect(100, 100, 5, 5));
 		CHECK(canvas.Blit(sprite, GFX::point(2, 2)), "out of the clipping is not a failure");
 		CHECK(canvas.BlitScaled(sprite, GFX::rect(0, 0, 16, 16)), "nor is it for BlitScaled()");
 		CHECK(drawn().count == 0, "drawn with the clipping out of the bitmap");
-		canvas.SetClip(GFX::rect(3, 3, 0, 0));
+		canvas.SetClipping(GFX::rect(3, 3, 0, 0));
 		canvas.Blit(sprite, GFX::point(2, 2));
 		CHECK(drawn().count == 0, "drawn with an empty clipping");
-		canvas.ClearClip();
+		canvas.ClearClipping();
 		canvas.Blit(sprite, GFX::point(2, 2));
-		CHECK(drawn().Is(2, 2, 6, 6), "the clipping stayed after ClearClip()");
+		CHECK(drawn().Is(2, 2, 6, 6), "the clipping stayed after ClearClipping()");
 
 		// Coordinates that don't fit in 16 bits together
 		canvas.SetOrigin(GFX::point(30000, 30000));
 		canvas.Blit(sprite, GFX::point(30000, 30000));
-		canvas.SetClip(GFX::rect(30000, 30000, 10, 10));
+		canvas.SetClipping(GFX::rect(30000, 30000, 10, 10));
 		canvas.SetOrigin(GFX::point(0, 0));
 		canvas.Blit(sprite, GFX::point(0, 0));
 		CHECK(drawn().count == 0, "the coordinates went around");
@@ -201,7 +201,7 @@ TestScaledClip()
 	Canvas canvas(pieces);
 	for (int y = 0; y < kSize; y += 3) {
 		for (int x = 0; x < kSize; x += 3) {
-			canvas.SetClip(GFX::rect(x, y, 3, 3));
+			canvas.SetClipping(GFX::rect(x, y, 3, 3));
 			canvas.BlitScaled(sprite, dest);
 		}
 	}
@@ -271,7 +271,7 @@ TestMasked()
 	CHECK(Drawn(target).count == 2 * 8 + 4, "BlitMasked() with another origin of the mask");
 
 	target->Clear(0);
-	canvas.SetClip(GFX::rect(3, 3, 2, 2));
+	canvas.SetClipping(GFX::rect(3, 3, 2, 2));
 	canvas.BlitMasked(sprite, GFX::point(2, 2), mask, GFX::point(0, 0));
 	CHECK(Drawn(target).Is(4, 4, 6, 6), "BlitMasked() with a clipping");
 	CHECK(!canvas.BlitMasked(sprite, GFX::point(0, 0), sprite, GFX::point(0, 0)),
@@ -302,7 +302,7 @@ TestEngineClipping()
 	gfx->SetClipping(&engineClip);
 	{
 		Canvas canvas(screen);
-		canvas.SetClip(GFX::rect(0, 0, 6, 6));
+		canvas.SetClipping(GFX::rect(0, 0, 6, 6));
 		canvas.Blit(sprite, GFX::point(0, 0));
 		CHECK(Drawn(screen).Is(4, 4, 6, 6), "the two clippings together");
 	}
