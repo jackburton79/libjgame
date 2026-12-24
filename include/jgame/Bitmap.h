@@ -85,11 +85,8 @@ public:
 	uint32 MapRGBColor(const uint8 r, const uint8 g, const uint8 b);
 
 	// Flip / Mirror
-	// A mirrored copy, made the first time and then kept: what is drawn on
-	// this bitmap afterwards doesn't show in it
-	Bitmap* GetMirrored() const;
 	// Mirrors the bitmap itself, and moves its position left by its width
-	// (not below 0)
+	// (not below 0). To keep the original, mirror a Clone().
 	void Mirror();
 	void Flip();
 
@@ -107,7 +104,6 @@ protected:
 	friend class GraphicsEngine;
 
 	SDL_Surface* fSurface;
-	Bitmap* fMirrored;
 
 	GFX::point fOffset;
 

@@ -25,7 +25,6 @@ namespace jgame {
 Bitmap::Bitmap(uint16 width, uint16 height, uint16 bitsPerPixel)
 	:
 	AutoDeletingReferenceable(),
-	fMirrored(NULL),
 	fOffset(GFX::kOrigin),
 	fOwnsSurface(true)
 {
@@ -41,7 +40,6 @@ Bitmap::Bitmap(SDL_Surface* surface, bool ownsSurface)
 	:
 	AutoDeletingReferenceable(),
 	fSurface(surface),
-	fMirrored(NULL),
 	fOffset(GFX::kOrigin),
 	fOwnsSurface(ownsSurface)
 {
@@ -53,7 +51,6 @@ Bitmap::~Bitmap()
 {
 	if (fOwnsSurface)
 		SDL_FreeSurface(fSurface);
-	delete fMirrored;
 }
 
 
@@ -422,18 +419,6 @@ Bitmap::BlitTo(Bitmap* target, const GFX::point& where) const
 	GFX::rect sourceRect = { 0, 0, Width(), Height() };
 	GFX::rect destRect = sourceRect.OffsetByCopy(where.x, where.y);
 	GraphicsEngine::BlitBitmap(this, &sourceRect, target, &destRect);
-}
-
-
-Bitmap*
-Bitmap::GetMirrored() const
-{
-	if (fMirrored == NULL) {
-		const_cast<Bitmap*>(this)->fMirrored = Clone();
-		fMirrored->Mirror();
-	}
-
-	return fMirrored;
 }
 
 
