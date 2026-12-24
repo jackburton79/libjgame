@@ -1,5 +1,6 @@
 // Mirror() used to swap bytes instead of pixels, which only works on 8 bit surfaces.
 #include <jgame/Bitmap.h>
+#include <jgame/Canvas.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -12,12 +13,13 @@ TestDepth(int depth)
 	// An odd width, to have a middle column that stays where it is
 	const int kWidth = 5, kHeight = 3;
 	Bitmap* bitmap = new Bitmap(kWidth, kHeight, depth);
+	Canvas canvas(bitmap);
 	uint32 colors[kHeight][kWidth];
 	for (int y = 0; y < kHeight; y++) {
 		for (int x = 0; x < kWidth; x++) {
 			colors[y][x] = depth == 8 ? (uint32)(y * kWidth + x + 1)
 				: bitmap->MapRGBColor(40 * x + 10, 70 * y + 20, 200 - 30 * x);
-			bitmap->PutPixel(x, y, colors[y][x]);
+			canvas.PutPixel(GFX::point(x, y), colors[y][x]);
 		}
 	}
 

@@ -86,8 +86,8 @@ public:
 	bool BlitMasked(const Bitmap* source, const GFX::point& where,
 		const Bitmap* mask, const GFX::point& maskOrigin);
 
-	// To make a picture pixel by pixel, where there is no origin nor clipping to
-	// follow, Bitmap::PutPixel() is quicker
+	// To make a picture out of pixels there are already, Bitmap::ImportData() is
+	// much quicker
 	void PutPixel(const GFX::point& where, uint32 color);
 	void PutPixel(const GFX::point& where, const GFX::Color& color);
 

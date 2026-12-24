@@ -56,6 +56,38 @@ private:
 };
 
 
+static inline void
+WritePixel(uint8* pixel, int bytesPerPixel, uint32 color)
+{
+	switch (bytesPerPixel) {
+		case 1:
+			*pixel = (uint8)color;
+			break;
+		case 2:
+		{
+			const uint16 color16 = (uint16)color;
+			std::memcpy(pixel, &color16, sizeof(color16));
+			break;
+		}
+		case 4:
+			std::memcpy(pixel, &color, sizeof(color));
+			break;
+		default:
+			// 24 bit: the three bytes that Bitmap::GetPixel() reads
+			if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
+				pixel[0] = (uint8)(color >> 16);
+				pixel[1] = (uint8)(color >> 8);
+				pixel[2] = (uint8)color;
+			} else {
+				pixel[0] = (uint8)color;
+				pixel[1] = (uint8)(color >> 8);
+				pixel[2] = (uint8)(color >> 16);
+			}
+			break;
+	}
+}
+
+
 // Writes the pixels of the shapes, in the bitmap's coordinates, where the
 // clipping and the pattern let it. The surface is locked meanwhile.
 class Canvas::Painter {
@@ -95,7 +127,7 @@ public:
 			+ y * fSurface->pitch + left * bytesPerPixel;
 		for (int x = left; x <= right; x++, pixel += bytesPerPixel) {
 			if (fSolid || fPattern.IsSet(x, y))
-				_Put(pixel, bytesPerPixel);
+				WritePixel(pixel, bytesPerPixel, fColor);
 		}
 	}
 
@@ -136,36 +168,6 @@ public:
 	}
 
 private:
-	void _Put(uint8* pixel, int bytesPerPixel) const
-	{
-		switch (bytesPerPixel) {
-			case 1:
-				*pixel = (uint8)fColor;
-				break;
-			case 2:
-			{
-				const uint16 color = (uint16)fColor;
-				std::memcpy(pixel, &color, sizeof(color));
-				break;
-			}
-			case 4:
-				std::memcpy(pixel, &fColor, sizeof(fColor));
-				break;
-			default:
-				// 24 bit: the three bytes that Bitmap::GetPixel() reads
-				if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-					pixel[0] = (uint8)(fColor >> 16);
-					pixel[1] = (uint8)(fColor >> 8);
-					pixel[2] = (uint8)fColor;
-				} else {
-					pixel[0] = (uint8)fColor;
-					pixel[1] = (uint8)(fColor >> 8);
-					pixel[2] = (uint8)(fColor >> 16);
-				}
-				break;
-		}
-	}
-
 	ClipSetter fClip;
 	SDL_Surface* fSurface;
 	uint32 fColor;
@@ -413,7 +415,22 @@ Canvas::_MapColor(const GFX::Color& color) const
 void
 Canvas::PutPixel(const GFX::point& where, uint32 color)
 {
-	Painter(*this, color).Pixel(fOrigin.x + where.x, fOrigin.y + where.y);
+	// Not with a Painter, which costs more to make than a pixel to write: the two
+	// clippings are only looked at
+	SDL_Surface* surface = fTarget->Surface();
+	const int x = fOrigin.x + where.x;
+	const int y = fOrigin.y + where.y;
+	const SDL_Rect& clip = surface->clip_rect;
+	if (x < clip.x || y < clip.y || x >= clip.x + clip.w || y >= clip.y + clip.h)
+		return;
+	if (fHasClip && (x < fClipX || y < fClipY || x >= fClipX + fClipW || y >= fClipY + fClipH))
+		return;
+	if (SDL_MUSTLOCK(surface)) {
+		Painter(*this, color).Pixel(x, y);
+		return;
+	}
+	WritePixel(reinterpret_cast<uint8*>(surface->pixels) + y * surface->pitch
+		+ x * surface->format->BytesPerPixel, surface->format->BytesPerPixel, color);
 }
 
 
