@@ -10,8 +10,9 @@ namespace jgame {
 
 // The event pump. Call Pump() once per frame: it refreshes the state
 // Keyboard::WasKeyPressed() reports (keys, game controllers and touch
-// controls), runs the callbacks of the timers (see Timer::AddOneShotTimer()
-// and AddPeriodicTimer()), and notes when the user asks to close the window.
+// controls), the text typed and what the mouse did, runs the callbacks of the
+// timers (see Timer::AddOneShotTimer() and AddPeriodicTimer()), and notes when
+// the user asks to close the window.
 class Events {
 public:
 	// If nothing has happened yet, waits for something to, for `maxWait`

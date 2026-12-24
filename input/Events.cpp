@@ -6,6 +6,7 @@
 
 #include <jgame/Gamepad.h>
 #include <jgame/Keyboard.h>
+#include <jgame/Mouse.h>
 #include <jgame/Timer.h>
 #include <jgame/TouchControls.h>
 
@@ -30,12 +31,14 @@ Events::Pump(uint32 maxWait)
 		SDL_WaitEventTimeout(nullptr, (int)maxWait);
 
 	Keyboard::_BeginFrame();
+	Mouse::_BeginFrame();
 	TouchControls::_BeginFrame();
 	sWentToBackground = sCameToForeground = false;
 
 	SDL_Event event;
 	while (SDL_PollEvent(&event)) {
 		TouchControls::_HandleEvent(event);
+		Mouse::_HandleEvent(event);
 		switch (event.type) {
 			case SDL_QUIT:
 			case SDL_APP_TERMINATING:
@@ -54,8 +57,10 @@ Events::Pump(uint32 maxWait)
 				sInBackground = false;
 				break;
 			case SDL_KEYDOWN:
-				if (!event.key.repeat)
-					Keyboard::_KeyDown(event.key.keysym.scancode);
+				Keyboard::_KeyDown(event.key.keysym.scancode, event.key.repeat != 0);
+				break;
+			case SDL_TEXTINPUT:
+				Keyboard::_TextTyped(event.text.text);
 				break;
 			default:
 				// Posted by the timers: data1 is the function, data2 its

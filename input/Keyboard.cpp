@@ -13,6 +13,8 @@ namespace jgame {
 
 
 bool Keyboard::sPressed[Keyboard::KEY_COUNT];
+bool Keyboard::sRepeated[Keyboard::KEY_COUNT];
+std::string Keyboard::sTypedText;
 
 
 static SDL_Scancode
@@ -126,9 +128,10 @@ Keyboard::IsKeyDown(Key key)
 
 /* static */
 bool
-Keyboard::WasKeyPressed(Key key)
+Keyboard::WasKeyPressed(Key key, bool repeats)
 {
-	return key > KEY_NONE && key < KEY_COUNT && sPressed[key];
+	return key > KEY_NONE && key < KEY_COUNT
+		&& (sPressed[key] || (repeats && sRepeated[key]));
 }
 
 
@@ -149,23 +152,41 @@ Keyboard::StopTextInput()
 
 
 /* static */
-void
-Keyboard::_BeginFrame()
+const std::string&
+Keyboard::TypedText()
 {
-	for (int i = 0; i < KEY_COUNT; i++)
-		sPressed[i] = false;
+	return sTypedText;
 }
 
 
 /* static */
 void
-Keyboard::_KeyDown(int scancode)
+Keyboard::_BeginFrame()
+{
+	for (int i = 0; i < KEY_COUNT; i++)
+		sPressed[i] = sRepeated[i] = false;
+	sTypedText.clear();
+}
+
+
+/* static */
+void
+Keyboard::_KeyDown(int scancode, bool repeated)
 {
 	for (int i = KEY_NONE + 1; i < KEY_COUNT; i++) {
 		if (scancode_for((Key)i) == scancode || other_scancode_for((Key)i) == scancode)
-			sPressed[i] = true;
+			(repeated ? sRepeated : sPressed)[i] = true;
 	}
 }
+
+
+/* static */
+void
+Keyboard::_TextTyped(const char* text)
+{
+	sTypedText += text;
+}
+
 
 /* static */
 void

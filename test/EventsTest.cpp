@@ -52,6 +52,21 @@ main()
 	Events::Pump();
 	CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_SPACE), "space went down");
 	CHECK(!Keyboard::WasKeyPressed(Keyboard::KEY_W), "auto-repeat is not a press");
+	CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_W, true)
+		&& Keyboard::WasKeyPressed(Keyboard::KEY_SPACE, true), "auto-repeat when asked for");
+
+	// The text typed, all of it
+	SDL_Event text;
+	SDL_zero(text);
+	text.type = SDL_TEXTINPUT;
+	SDL_strlcpy(text.text.text, "per", sizeof(text.text.text));
+	SDL_PushEvent(&text);
+	SDL_strlcpy(text.text.text, "\xC3\xB2", sizeof(text.text.text));
+	SDL_PushEvent(&text);
+	Events::Pump();
+	CHECK(Keyboard::TypedText() == "per\xC3\xB2", "the text typed");
+	Events::Pump();
+	CHECK(Keyboard::TypedText().empty(), "the text is reported once");
 
 	// The edge lasts one pump only
 	Events::Pump();

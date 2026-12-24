@@ -23,6 +23,7 @@
 #include <jgame/Keyboard.h>
 #include <jgame/Log.h>
 #include <jgame/MemoryStream.h>
+#include <jgame/Mouse.h>
 #include <jgame/Path.h>
 #include <jgame/Pattern.h>
 #include <jgame/Platform.h>
