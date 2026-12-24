@@ -20,6 +20,7 @@ namespace jgame {
 struct OneShotSound {
 	std::vector<int16> data;
 	uint32 position = 0;		// in samples (a stereo frame is two)
+	uint32 id = 0;				// what PlaySample() returned
 	bool active = false;
 };
 
@@ -101,9 +102,12 @@ public:
 	// audio, one stream at a time), this can overlap with the movie stream and
 	// with other PlaySample() calls, up to kMaxOneShots at a time. If every
 	// slot is busy, the one that has played longest is cut off rather than
-	// dropping the new sound. `volume` is 0-1.
-	void PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
+	// dropping the new sound. `volume` is 0-1. Returns a number for StopSample(),
+	// 0 if the sound isn't played.
+	uint32 PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 		uint16 bitsPerSample, uint32 sampleRate, float volume = 1.0f);
+	// Cuts a sound off. Does nothing if it has already ended.
+	void StopSample(uint32 id);
 
 	// Streams `stream` (which the engine takes over, any channel count and
 	// rate) as the music, after stopping the one already playing. `volume` is 0-1; a `fadeInMs` above 0
@@ -134,6 +138,7 @@ private:
 
 	static const uint8 kMaxOneShots = 8;
 	OneShotSound fOneShots[kMaxOneShots];
+	uint32 fLastSampleId = 0;
 	StreamSlot fMusic;
 	std::vector<int32> fMixScratch;		// preallocated: the callback must not allocate
 	std::vector<float> fGainScratch;
