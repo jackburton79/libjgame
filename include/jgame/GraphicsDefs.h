@@ -74,7 +74,8 @@ public:
 class point {
 public:
 	point();
-	point(int16 x, int16 y);
+	// (int, so that point{x, y} takes any two numbers: they are kept in 16 bits)
+	point(int x, int y);
 
 	int16 x;
 	int16 y;
@@ -98,7 +99,7 @@ public:
 	uint16 h;
 
 	rect();
-	rect(sint16 x, sint16 y, uint16 width, uint16 height);
+	rect(int x, int y, int width, int height);
 
 	GFX::point LeftTop() const;
 	GFX::point Center() const;

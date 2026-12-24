@@ -23,8 +23,8 @@ main(int, char**)
 			Events::RequestQuit();
 
 		Bitmap* screen = gfx->ScreenBitmap();
-		screen->Clear(screen->MapRGBColor(20, 20, 60));
 		Canvas canvas(screen);
+		canvas.Clear(GFX::Color(20, 20, 60));
 		Font::Builtin().DrawCentered(canvas, 160, 90, "HELLO JGAME",
 			screen->MapRGBColor(255, 255, 255), 4);
 		gfx->Update();

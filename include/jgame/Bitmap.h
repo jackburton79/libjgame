@@ -55,9 +55,6 @@ public:
 	// held when it is drawn: drawing doesn't look at it
 	void SetPosition(uint16 x, uint16 y);
 
-	// Paints it all, in a colour in the bitmap's format
-	void Clear(uint32 color = 0);
-
 	// The palette, of an 8 bit bitmap: `num` colours from the number `start`, or
 	// all of them
 	void SetColors(const GFX::Color* colors, uint8 start, int num);
@@ -80,6 +77,8 @@ public:
 	// follow its origin and its clipping. Two have another size there:
 	// StrokeRect() is a pixel smaller, as big as FillRect(), and FillCircle() a
 	// pixel larger, as big as StrokeCircle().
+	[[deprecated("use Canvas::Clear()")]]
+	void Clear(uint32 color = 0);
 	[[deprecated("use Canvas::PutPixel()")]]
 	void PutPixel(int32 x, int32 y, const uint32 color);
 	[[deprecated("use Canvas::StrokeLine()")]]

@@ -31,10 +31,10 @@ MakeGem()
 	};
 	Bitmap* gem = new Bitmap(8, 7, 32);
 	const uint32 transparent = gem->MapRGBColor(255, 0, 255);
-	gem->Clear(transparent);
 	gem->SetColorKey(transparent);
 
 	Canvas canvas(gem);
+	canvas.Clear(transparent);
 	for (int y = 0; y < 7; y++) {
 		for (int x = 0; x < 8; x++) {
 			if (kRows[y][x] != '.') {
@@ -87,12 +87,12 @@ main(int, char**)
 		Bitmap* screen = gfx->ScreenBitmap();
 		{
 			Canvas canvas(screen);
-			canvas.FillRect(screen->Frame(), kSky);
+			canvas.Clear(kSky);
 			// On its shadow, which lets half of what is under it through
-			canvas.FillCircle(GFX::point(42, 72), 16, kBlack, Pattern::Dither(8));
+			canvas.FillCircle(GFX::point(42, 72), 16, kBlack, Pattern::Dither());
 			canvas.BlitScaled(gem, GFX::rect(18, 20, 48, 42));
 			canvas.FillRect(GFX::rect(window.x + 3, window.y + 3, window.w, window.h),
-				kBlack, Pattern::Dither(8));
+				kBlack, Pattern::Dither());
 		}
 		DrawWindow(screen, window, gem, frame / 4 % 85);
 

@@ -106,6 +106,9 @@ public:
 	// 0 if the sound isn't played.
 	uint32 PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 		uint16 bitsPerSample, uint32 sampleRate, float volume = 1.0f);
+	// The same for 16 bit samples, what Synth gives
+	uint32 PlaySample(const std::vector<int16>& samples, uint16 channels,
+		uint32 sampleRate, float volume = 1.0f);
 	// Cuts a sound off. Does nothing if it has already ended.
 	void StopSample(uint32 id);
 

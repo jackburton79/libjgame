@@ -369,7 +369,7 @@ TouchControls::Draw(Canvas& canvas)
 			}
 			const int knob = std::max(2, sStickRadius / 2);
 			const GFX::point knobCentre((int16)(sStickX + dx), (int16)(sStickY + dy));
-			canvas.FillCircle(knobCentre, knob, white, Pattern::Dither(8));
+			canvas.FillCircle(knobCentre, knob, white, Pattern::Dither());
 			canvas.StrokeCircle(knobCentre, knob, white);
 		} else {
 			// Where to put the thumb: a faint ring in the lower part of the area

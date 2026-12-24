@@ -146,8 +146,8 @@ int main(int, char**)
 			Events::RequestQuit();
 
 		Bitmap* screen = gfx->ScreenBitmap();
-		screen->Clear(screen->MapRGBColor(20, 20, 60));
 		Canvas canvas(screen);
+		canvas.Clear(GFX::Color(20, 20, 60));
 		Font::Builtin().DrawCentered(canvas, 160, 90, "HELLO JGAME",
 			screen->MapRGBColor(255, 255, 255), 4);
 		gfx->Update();
@@ -177,7 +177,7 @@ canvas.SetClipping(GFX::rect(0, 0, window.w, window.h)); // and nothing goes out
 canvas.FillRect(GFX::rect(0, 0, window.w, window.h), GFX::Color(40, 40, 60));
 canvas.Blit(sprite, GFX::point(4, 4));                   // a point: as big as it is
 canvas.BlitScaled(sprite, GFX::rect(4, 20, 32, 32));     // a rect: stretched to fill it
-canvas.FillCircle(GFX::point(60, 20), 10, black, Pattern::Dither(8)); // half the pixels
+canvas.FillCircle(GFX::point(60, 20), 10, black, Pattern::Dither()); // half the pixels
 font.DrawText(canvas, 4, 60, "HELLO", white);
 ```
 
@@ -201,6 +201,7 @@ taken away: the compiler warns about each call. A game built with `-Werror` need
 | `sprite->BlitTo(target, point)`, `gfx->BlitToScreen()`, `GraphicsEngine::BlitBitmap()` | `canvas.Blit()` |
 | `gfx->BlitToScreenScaled()`, `GraphicsEngine::BlitBitmapScaled()` | `canvas.BlitScaled()` |
 | `GraphicsEngine::BlitBitmapWithMask()` | `canvas.BlitMasked()` |
+| `bitmap->Clear()` | `canvas.Clear()` |
 | `bitmap->FillRect()`, `StrokeLine()`, `PutPixel()`... | the same on `canvas`, with a `GFX::point` instead of two numbers |
 | `bitmap->StrokeRect()` | `canvas.StrokeRect()`: a pixel smaller, add 1 to the width and the height for the same picture |
 | `bitmap->FillCircle()` | `canvas.FillCircle()`: a pixel larger, take 1 from the radius for the same picture |

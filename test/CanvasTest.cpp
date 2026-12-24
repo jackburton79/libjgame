@@ -39,7 +39,7 @@ NewBitmap(int width, int height, int depth)
 			palette.colors[c] = GFX::Color(c, c, c);
 		bitmap->SetPalette(palette);
 	}
-	bitmap->Clear(bitmap->MapRGBColor(0, 0, 0));
+	Canvas(bitmap).Clear(bitmap->MapRGBColor(0, 0, 0));
 	return bitmap;
 }
 
@@ -89,10 +89,10 @@ TestOriginAndClip()
 {
 	Bitmap* target = NewBitmap(kSize, kSize, 32);
 	Bitmap* sprite = NewBitmap(4, 4, 32);
-	sprite->Clear(sprite->MapRGBColor(255, 255, 255));
+	Canvas(sprite).Clear(sprite->MapRGBColor(255, 255, 255));
 	auto drawn = [&]() {
 		const Drawn result(target);
-		target->Clear(0);
+		Canvas(target).Clear(0);
 		return result;
 	};
 
@@ -129,6 +129,12 @@ TestOriginAndClip()
 		canvas.Blit(sprite, GFX::point(2, 2));
 		CHECK(drawn().Is(4, 4, 6, 6), "the second canvas changed the clipping of the first");
 
+		canvas.Clear(0xFFFFFF);
+		CHECK(drawn().Is(4, 4, 9, 9), "Clear() with a clipping");
+		const int x = 5, y = 6;
+		canvas.PutPixel({x, y}, 0xFFFFFF);
+		CHECK(drawn().Is(5, 6, 6, 7), "a point made of two int");
+
 		canvas.SetClipping(GFX::rect(100, 100, 5, 5));
 		CHECK(canvas.Blit(sprite, GFX::point(2, 2)), "out of the clipping is not a failure");
 		CHECK(canvas.BlitScaled(sprite, GFX::rect(0, 0, 16, 16)), "nor is it for BlitScaled()");
@@ -160,7 +166,7 @@ TestScaled(int depth, int targetDepth)
 {
 	Bitmap* sprite = NewBitmap(2, 2, depth);
 	const uint32 key = sprite->MapRGBColor(8, 8, 8);
-	sprite->Clear(sprite->MapRGBColor(248, 248, 248));
+	Canvas(sprite).Clear(sprite->MapRGBColor(248, 248, 248));
 	Canvas(sprite).PutPixel(GFX::point(0, 0), key);
 	sprite->SetColorKey(key);
 	Bitmap* target = NewBitmap(kSize, kSize, targetDepth);
@@ -178,7 +184,7 @@ TestScaled(int depth, int targetDepth)
 	CHECK(r >= 240 && g >= 240 && b >= 240, "%d to %d bit: the colour is %d,%d,%d",
 		depth, targetDepth, r, g, b);
 
-	target->Clear(0);
+	Canvas(target).Clear(0);
 	canvas.BlitScaled(sprite, GFX::rect(1, 1, 1, 1), GFX::rect(4, 4, 3, 5));
 	CHECK(Drawn(target).Is(4, 4, 7, 9), "%d to %d bit: a part, stretched", depth, targetDepth);
 	CHECK(!canvas.BlitScaled(sprite, GFX::rect(1, 1, 2, 2), dest),
@@ -231,12 +237,12 @@ TestIndexed()
 		Canvas(sprite).PutPixel(GFX::point(x, 0), pixels[x]);
 	sprite->SetColorKey((uint32)0);
 
-	target->Clear(99);
+	Canvas(target).Clear(99);
 	Canvas(target).Blit(sprite, GFX::point(0, 0));
 	const uint32 expected[] = { 99, 5, 101, 200 };
 	for (int x = 0; x < 4; x++)
 		CHECK(target->GetPixel(x, 0) == expected[x], "indexed: %u at %d", target->GetPixel(x, 0), x);
-	target->Clear(99);
+	Canvas(target).Clear(99);
 	Canvas(target).BlitScaled(sprite, GFX::rect(0, 0, 8, 1));
 	for (int x = 0; x < 8; x++)
 		CHECK(target->GetPixel(x, 0) == expected[x / 2], "indexed, scaled: %u at %d",
@@ -250,7 +256,7 @@ static void
 TestMasked()
 {
 	Bitmap* sprite = NewBitmap(8, 8, 32);
-	sprite->Clear(0xFFFFFF);
+	Canvas(sprite).Clear(0xFFFFFF);
 	// The left half lets everything through, then two columns shade, then nothing
 	Bitmap* mask = new Bitmap(8, 8, 8);
 	for (int y = 0; y < 8; y++) {
@@ -268,11 +274,11 @@ TestMasked()
 	CHECK(target->GetPixel(3, 3) != 0 && target->GetPixel(7, 3) != 0
 		&& target->GetPixel(8, 3) == 0 && target->GetPixel(9, 3) == 0, "BlitMasked(): the first row");
 
-	target->Clear(0);
+	Canvas(target).Clear(0);
 	canvas.BlitMasked(sprite, GFX::point(2, 2), mask, GFX::point(2, 0));
 	CHECK(Drawn(target).count == 2 * 8 + 4, "BlitMasked() with another origin of the mask");
 
-	target->Clear(0);
+	Canvas(target).Clear(0);
 	canvas.SetClipping(GFX::rect(3, 3, 2, 2));
 	canvas.BlitMasked(sprite, GFX::point(2, 2), mask, GFX::point(0, 0));
 	CHECK(Drawn(target).Is(4, 4, 6, 6), "BlitMasked() with a clipping");
@@ -295,9 +301,9 @@ TestEngineClipping()
 	}
 	GraphicsEngine* gfx = GraphicsEngine::Get();
 	Bitmap* screen = gfx->ScreenBitmap();
-	screen->Clear(0);
+	Canvas(screen).Clear(0);
 	Bitmap* sprite = NewBitmap(kSize, kSize, 32);
-	sprite->Clear(0xFFFFFF);
+	Canvas(sprite).Clear(0xFFFFFF);
 
 	const GFX::rect engineClip(4, 4, 8, 8);
 	gfx->SetClipping(&engineClip);
@@ -335,7 +341,7 @@ TestShapes(int depth)
 	Canvas canvas(target);
 	auto drawn = [&]() {
 		const Drawn result(target);
-		target->Clear(target->MapRGBColor(0, 0, 0));
+		Canvas(target).Clear(target->MapRGBColor(0, 0, 0));
 		return result;
 	};
 
@@ -385,7 +391,7 @@ static void
 TestShapesOriginAndClip()
 {
 	const uint32 ink = 0x123456;
-	const Pattern half = Pattern::Dither(8);
+	const Pattern half = Pattern::Dither();
 	const Polygon polygon = NewPolygon();
 	const struct {
 		const char* name;
@@ -406,14 +412,14 @@ TestShapesOriginAndClip()
 	Bitmap* whole = NewBitmap(kSize, kSize, 32);
 	Bitmap* moved = NewBitmap(kSize, kSize, 32);
 	for (const auto& shape : shapes) {
-		whole->Clear(0);
+		Canvas(whole).Clear(0);
 		Canvas wholeCanvas(whole);
 		shape.draw(wholeCanvas);
 		CHECK(Drawn(whole).count > 0, "%s drew nothing", shape.name);
 
 		// (by even numbers, for the pattern stays with the bitmap)
 		for (int offset = -20; offset <= 20; offset += 2) {
-			moved->Clear(0);
+			Canvas(moved).Clear(0);
 			Canvas canvas(moved);
 			const GFX::rect clip(3, 4, 9, 7);
 			canvas.SetClipping(clip);
@@ -434,7 +440,7 @@ TestShapesOriginAndClip()
 	}
 
 	// Coordinates that don't fit in 16 bits together
-	moved->Clear(0);
+	Canvas(moved).Clear(0);
 	Canvas canvas(moved);
 	canvas.SetOrigin(GFX::point(32767, 32767));
 	for (const auto& shape : shapes)
