@@ -181,14 +181,14 @@ main()
 
 	// Drawing: something is drawn on the buttons, and nothing far from them
 	Bitmap* screen = new Bitmap(kW, kH, 32);
-	screen->Clear(0);
+	Canvas(screen).Clear(0);
 	TouchControls::UseDefaultLayout(kW, kH);
 	{
 		Canvas canvas(screen);
 		TouchControls::Draw(canvas);
 	}
 	Bitmap* drawnOnCanvas = screen->Clone();
-	screen->Clear(0);
+	Canvas(screen).Clear(0);
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 	TouchControls::Draw(screen);

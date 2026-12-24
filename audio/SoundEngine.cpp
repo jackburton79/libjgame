@@ -559,6 +559,15 @@ SoundEngine::PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 }
 
 
+uint32
+SoundEngine::PlaySample(const std::vector<int16>& samples, uint16 channels,
+	uint32 sampleRate, float volume)
+{
+	return PlaySample(reinterpret_cast<const uint8*>(samples.data()),
+		(uint32)(samples.size() * sizeof(int16)), channels, 16, sampleRate, volume);
+}
+
+
 void
 SoundEngine::StopSample(uint32 id)
 {

@@ -82,7 +82,7 @@ point::point()
 }
 
 
-point::point(int16 _x, int16 _y)
+point::point(int _x, int _y)
 	:
 	x(_x),
 	y(_y)
@@ -141,7 +141,7 @@ rect::rect()
 }
 
 
-rect::rect(sint16 _x, sint16 _y, uint16 width, uint16 height)
+rect::rect(int _x, int _y, int width, int height)
 	:
 	x(_x),
 	y(_y),

@@ -93,6 +93,10 @@ public:
 	bool BlitMasked(const Bitmap* source, const GFX::point& where,
 		const Bitmap* mask, const GFX::point& maskOrigin);
 
+	// Paints it all, inside the clipping
+	void Clear(uint32 color = 0);
+	void Clear(const GFX::Color& color);
+
 	// (If the pixels of a picture are ready in memory, Bitmap::ImportData() is
 	// much quicker)
 	void PutPixel(const GFX::point& where, uint32 color);

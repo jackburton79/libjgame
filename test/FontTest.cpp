@@ -49,7 +49,7 @@ main()
 	const uint32 back = bitmap->MapRGBColor(0, 0, 255);
 
 	// "L" is a column and a base line: 7 pixels
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawText(canvas, 2, 3, "L", white);
 	CHECK(CountPixels(bitmap, white) == 7, "L doesn't have 7 pixels");
 	CHECK(bitmap->GetPixel(2, 3) == white, "L's top left pixel is missing");
@@ -57,23 +57,23 @@ main()
 	CHECK(bitmap->GetPixel(4, 3) == back, "L painted where it is empty");
 
 	// Lower case is drawn as upper case
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawText(canvas, 2, 3, "l", white);
 	CHECK(CountPixels(bitmap, white) == 7, "lower case isn't drawn as upper case");
 
 	// Each pixel becomes a square
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawText(canvas, 0, 0, "L", white, 2);
 	CHECK(CountPixels(bitmap, white) == 28, "scale 2 doesn't make 4 pixels of each");
 
 	// An unknown character leaves a blank and the text goes on after it
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawText(canvas, 0, 0, "~L", white);
 	CHECK(CountPixels(bitmap, white) == 7, "an unknown character painted something");
 	CHECK(bitmap->GetPixel(4, 0) == white, "the text didn't advance past the unknown character");
 
 	// Centred, over a shadow one pixel down and right
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawCentered(canvas, 20, 5, "L", white);
 	CHECK(bitmap->GetPixel(19, 5) == white, "the centred text is not where it should be");
 	CHECK(bitmap->GetPixel(20, 6) == black, "the shadow is missing");

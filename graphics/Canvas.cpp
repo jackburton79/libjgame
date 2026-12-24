@@ -413,6 +413,21 @@ Canvas::_MapColor(const GFX::Color& color) const
 
 
 void
+Canvas::Clear(uint32 color)
+{
+	ClipSetter clip(*this);
+	SDL_FillRect(fTarget->Surface(), nullptr, color);
+}
+
+
+void
+Canvas::Clear(const GFX::Color& color)
+{
+	Clear(_MapColor(color));
+}
+
+
+void
 Canvas::PutPixel(const GFX::point& where, uint32 color)
 {
 	// Not with a Painter, which costs more to make than a pixel to write: the two

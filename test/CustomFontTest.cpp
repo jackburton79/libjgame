@@ -118,19 +118,19 @@ main()
 	const uint32 back = bitmap->MapRGBColor(0, 0, 255);
 
 	// The pen moves by the advance, a space leaves a gap
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawText(canvas, 1, 2, "A B", white);
 	CHECK(CountPixels(bitmap, white) == 32, "two squares aren't 32 pixels");
 	CHECK(bitmap->GetPixel(1, 2) == white, "the first square isn't where it should be");
 	CHECK(bitmap->GetPixel(5, 2) == back, "painted between the squares");
 	CHECK(bitmap->GetPixel(10, 2) == white, "the second square isn't after the space");
 
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawText(canvas, 0, 0, "A", white, 3);
 	CHECK(CountPixels(bitmap, white) == 144, "scale 3 doesn't give a 12 by 12 square");
 
 	// Centred on 30, over a shadow one pixel down and right
-	bitmap->Clear(back);
+	Canvas(bitmap).Clear(back);
 	font.DrawCentered(canvas, 30, 5, "A", white);
 	CHECK(bitmap->GetPixel(28, 5) == white, "the centred text is not where it should be");
 	CHECK(bitmap->GetPixel(32, 9) == black, "the shadow is missing");
@@ -140,7 +140,7 @@ main()
 	const OldFont old;
 	const Font* const fonts[] = { &font, &old };
 	for (const Font* each : fonts) {
-		bitmap->Clear(back);
+		Canvas(bitmap).Clear(back);
 		Canvas moved(bitmap);
 		moved.SetOrigin(GFX::point(10, 5));
 		moved.SetClipping(GFX::rect(0, 1, 8, 2));
@@ -156,8 +156,8 @@ main()
 	Bitmap* expected = new Bitmap(60, 20, 32);
 	Canvas expectedCanvas(expected);
 	for (const Font* each : fonts) {
-		bitmap->Clear(back);
-		expected->Clear(back);
+		Canvas(bitmap).Clear(back);
+		Canvas(expected).Clear(back);
 		each->DrawGlyph(bitmap, 1, 1, 'A', white);
 		each->DrawText(bitmap, 10, 2, "AB", white, 2);
 		each->DrawCentered(bitmap, 45, 3, "AB", white);
@@ -192,7 +192,7 @@ main()
 
 	Bitmap* indexed = new Bitmap(20, 10, 8);
 	Canvas indexedCanvas(indexed);
-	indexed->Clear(0);
+	Canvas(indexed).Clear(0);
 	art.DrawText(indexedCanvas, 1, 0, "xqg", 99);	// 99: not the font's business
 	CHECK(CountPixels(indexed, ArtFont::kInk) == 6 + 12, "the glyphs aren't all there");
 	CHECK(indexed->GetPixel(1, 2) == ArtFont::kInk && indexed->GetPixel(3, 3) == ArtFont::kInk,
