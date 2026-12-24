@@ -79,6 +79,7 @@ public:
 					const uint32 radius, const uint32 color);
 
 	// Blitting
+	[[deprecated("use Canvas::Blit()")]]
 	void BlitTo(Bitmap* target, const GFX::point& where) const;
 
 	void GetRGBColor(uint32 color, uint8& r, uint8& g, uint8& b);
@@ -101,6 +102,7 @@ public:
 	void Dump() const;
 
 protected:
+	friend class Canvas;
 	friend class GraphicsEngine;
 
 	SDL_Surface* fSurface;

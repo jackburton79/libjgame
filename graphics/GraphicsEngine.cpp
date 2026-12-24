@@ -1,8 +1,8 @@
-#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 
 #include <jgame/Bitmap.h>
+#include <jgame/Canvas.h>
 #include <jgame/GraphicsEngine.h>
 #include <jgame/Log.h>
 
@@ -234,70 +234,11 @@ GraphicsEngine::BlitBitmapWithMask(const Bitmap* bitmap,
 		GFX::rect *source, Bitmap *destBitmap, GFX::rect *dest,
 		const Bitmap* mask, GFX::rect *maskRect)
 {
-	if (dest == nullptr || maskRect == nullptr || mask->BitsPerPixel() != 8)
+	if (dest == nullptr || maskRect == nullptr)
 		return false;
 
-	// The part of the sprite left of or above the destination is skipped.
-	// (the caller's rect is left alone)
-	const int destX = std::max<int>(dest->x, 0);
-	const int destY = std::max<int>(dest->y, 0);
-	const int xStart = destX - dest->x;
-	const int yStart = destY - dest->y;
-
-	if (!mask->Lock())
-		return false;
-
-	const uint8* const maskBase = reinterpret_cast<const uint8*>(mask->Pixels());
-	const int maskPitch = mask->Pitch();
-	const int maskWidth = mask->Width();
-	const int maskHeight = mask->Height();
-	const int width = bitmap->Width();
-	const int height = bitmap->Height();
-
-	bool success = true;
-	for (int y = yStart; y < height; y++) {
-		// maskRect's corner goes with the sprite's, in both directions. The
-		// mask coordinates can fall outside the mask bitmap, e.g. when an
-		// actor is positioned near or beyond the area boundary: whatever is
-		// outside counts as fully masked.
-		const int maskY = maskRect->y + y;
-		const bool maskRowValid = maskY >= 0 && maskY < maskHeight;
-		const uint8* maskPixels = maskRowValid
-			? maskBase + maskY * maskPitch : nullptr;
-		auto valueAt = [&](int x) -> uint8 {
-			const int maskX = maskRect->x + x;
-			return maskRowValid && maskX >= 0 && maskX < maskWidth
-				? maskPixels[maskX] : (uint8)MASK_COMPLETELY;
-		};
-		auto isPlain = [&](int x) {
-			const uint8 value = valueAt(x);
-			return value != MASK_COMPLETELY && value != MASK_SHADE;
-		};
-
-		for (int x = xStart; x < width;) {
-			const uint8 value = valueAt(x);
-			if (value == MASK_COMPLETELY
-				|| (value == MASK_SHADE && (y % 2 != 0 || x % 2 != 0))) {
-				x++;
-				continue;
-			}
-			// Pixels that are simply drawn go in one blit per run
-			int end = x + 1;
-			if (value != MASK_SHADE) {
-				while (end < width && isPlain(end))
-					end++;
-			}
-			SDL_Rect sourceRect = { x, y, end - x, 1 };
-			SDL_Rect destRect = { x - xStart + destX, y - yStart + destY, end - x, 1 };
-			if (SDL_BlitSurface(bitmap->Surface(), &sourceRect,
-					destBitmap->Surface(), &destRect) != 0)
-				success = false;
-			x = end;
-		}
-	}
-	mask->Unlock();
-
-	return success;
+	return Canvas(destBitmap).BlitMasked(bitmap, dest->LeftTop(), mask,
+		maskRect->LeftTop());
 }
 
 
