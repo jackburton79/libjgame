@@ -25,6 +25,8 @@
  * bitmap's format: what Bitmap::MapRGBColor() gives, or in an 8 bit bitmap the
  * index in the palette.
  *
+ * Text is up to Font, which draws on a canvas.
+ *
  * Filled or stroked, the same rect or circle covers the same area.
  *
  * The blits return false if the drawing failed. Drawing nothing, because it
@@ -39,6 +41,7 @@
 namespace jgame {
 
 class Bitmap;
+class Font;
 class Polygon;
 
 class Canvas {
@@ -115,10 +118,14 @@ public:
 		const Pattern& pattern = Pattern());
 
 private:
+	friend class Font;
 	class ClipSetter;
 	class Painter;
 
 	uint32 _MapColor(const GFX::Color& color) const;
+	// For the fonts that only draw on a Bitmap: goes away with Font's old methods
+	void _DrawOldGlyph(const Font& font, int x, int y, uint8 ch, uint32 color,
+		int scale);
 
 	Bitmap* fTarget;
 	GFX::point fOrigin;

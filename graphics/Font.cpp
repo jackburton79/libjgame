@@ -1,7 +1,5 @@
 #include <jgame/Font.h>
 
-#include <jgame/Canvas.h>
-
 #include <cctype>
 #include <cstring>
 
@@ -98,13 +96,48 @@ Font::TextWidth(const std::string& text, int scale) const
 
 
 void
-Font::DrawText(Bitmap* target, int x, int y, const std::string& text, uint32 color,
+Font::DrawGlyph(Canvas& canvas, int x, int y, uint8 ch, uint32 color, int scale) const
+{
+	canvas._DrawOldGlyph(*this, x, y, ch, color, scale);
+}
+
+
+void
+Font::DrawText(Canvas& canvas, int x, int y, const std::string& text, uint32 color,
 	int scale) const
 {
 	for (char c : text) {
-		DrawGlyph(target, x, y, (uint8)c, color, scale);
+		DrawGlyph(canvas, x, y, (uint8)c, color, scale);
 		x += Advance((uint8)c) * scale;
 	}
+}
+
+
+void
+Font::DrawCentered(Canvas& canvas, int centreX, int y, const std::string& text,
+	uint32 color, int scale) const
+{
+	int x = centreX - TextWidth(text, scale) / 2;
+	DrawText(canvas, x + scale, y + scale, text,
+		canvas.Target()->MapRGBColor(0, 0, 0), scale);
+	DrawText(canvas, x, y, text, color, scale);
+}
+
+
+void
+Font::DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32 color, int scale) const
+{
+	Canvas canvas(target);
+	DrawGlyph(canvas, x, y, ch, color, scale);
+}
+
+
+void
+Font::DrawText(Bitmap* target, int x, int y, const std::string& text, uint32 color,
+	int scale) const
+{
+	Canvas canvas(target);
+	DrawText(canvas, x, y, text, color, scale);
 }
 
 
@@ -112,9 +145,8 @@ void
 Font::DrawCentered(Bitmap* target, int centreX, int y, const std::string& text,
 	uint32 color, int scale) const
 {
-	int x = centreX - TextWidth(text, scale) / 2;
-	DrawText(target, x + scale, y + scale, text, target->MapRGBColor(0, 0, 0), scale);
-	DrawText(target, x, y, text, color, scale);
+	Canvas canvas(target);
+	DrawCentered(canvas, centreX, y, text, color, scale);
 }
 
 
@@ -190,13 +222,12 @@ BuiltinFont::GlyphWidth(uint8) const
 
 
 void
-BuiltinFont::DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32 color,
+BuiltinFont::DrawGlyph(Canvas& canvas, int x, int y, uint8 ch, uint32 color,
 	int scale) const
 {
 	const Glyph* g = Find((char)ch);
 	if (g == nullptr)
 		return;
-	Canvas canvas(target);
 	for (int row = 0; row < kGlyphH; row++) {
 		for (int col = 0; col < kGlyphW; col++) {
 			if (g->rows[row][col] == '1')

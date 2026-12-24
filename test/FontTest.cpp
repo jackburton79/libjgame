@@ -1,4 +1,5 @@
 // The built-in font: sizes, where the pixels land, scaling and the shadow.
+#include <jgame/Canvas.h>
 #include <jgame/Bitmap.h>
 #include <jgame/Font.h>
 #include <jgame/FontLoader.h>
@@ -42,13 +43,14 @@ main()
 	CHECK(font.TextWidth("AB", 3) == 21, "the width doesn't follow the scale");
 
 	Bitmap* bitmap = new Bitmap(40, 20, 32);
+	Canvas canvas(bitmap);
 	const uint32 white = bitmap->MapRGBColor(255, 255, 255);
 	const uint32 black = bitmap->MapRGBColor(0, 0, 0);
 	const uint32 back = bitmap->MapRGBColor(0, 0, 255);
 
 	// "L" is a column and a base line: 7 pixels
 	bitmap->Clear(back);
-	font.DrawText(bitmap, 2, 3, "L", white);
+	font.DrawText(canvas, 2, 3, "L", white);
 	CHECK(CountPixels(bitmap, white) == 7, "L doesn't have 7 pixels");
 	CHECK(bitmap->GetPixel(2, 3) == white, "L's top left pixel is missing");
 	CHECK(bitmap->GetPixel(4, 7) == white, "L's bottom right pixel is missing");
@@ -56,23 +58,23 @@ main()
 
 	// Lower case is drawn as upper case
 	bitmap->Clear(back);
-	font.DrawText(bitmap, 2, 3, "l", white);
+	font.DrawText(canvas, 2, 3, "l", white);
 	CHECK(CountPixels(bitmap, white) == 7, "lower case isn't drawn as upper case");
 
 	// Each pixel becomes a square
 	bitmap->Clear(back);
-	font.DrawText(bitmap, 0, 0, "L", white, 2);
+	font.DrawText(canvas, 0, 0, "L", white, 2);
 	CHECK(CountPixels(bitmap, white) == 28, "scale 2 doesn't make 4 pixels of each");
 
 	// An unknown character leaves a blank and the text goes on after it
 	bitmap->Clear(back);
-	font.DrawText(bitmap, 0, 0, "~L", white);
+	font.DrawText(canvas, 0, 0, "~L", white);
 	CHECK(CountPixels(bitmap, white) == 7, "an unknown character painted something");
 	CHECK(bitmap->GetPixel(4, 0) == white, "the text didn't advance past the unknown character");
 
 	// Centred, over a shadow one pixel down and right
 	bitmap->Clear(back);
-	font.DrawCentered(bitmap, 20, 5, "L", white);
+	font.DrawCentered(canvas, 20, 5, "L", white);
 	CHECK(bitmap->GetPixel(19, 5) == white, "the centred text is not where it should be");
 	CHECK(bitmap->GetPixel(20, 6) == black, "the shadow is missing");
 	CHECK(CountPixels(bitmap, white) == 7, "the shadow covered the text");
