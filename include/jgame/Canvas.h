@@ -1,0 +1,93 @@
+/*
+ * Canvas.h
+ *
+ * Draws on a Bitmap (the screen, GraphicsEngine::ScreenBitmap(), is one too).
+ * It is a small object to make where the drawing is done, and to throw away
+ * after:
+ *
+ *   Canvas canvas(screen);
+ *   canvas.SetOrigin(window.LeftTop());
+ *   canvas.SetClipping(GFX::rect(0, 0, window.w, window.h));
+ *   canvas.Blit(icon, GFX::point(4, 4));
+ *
+ * The origin and the clipping belong to the canvas, not to the bitmap: they
+ * end with it, and two canvases on the same bitmap don't disturb each other.
+ *
+ * A point says where to draw, a rect how big too: Blit() takes a point and
+ * never scales, BlitScaled() takes a rect. The rects passed are never changed.
+ *
+ * What is transparent in a bitmap (Bitmap::SetColorKey(), SetAlpha()) stays so
+ * in all of these. Between two 8 bit bitmaps the pixels are copied as they are
+ * only if the palettes are the same: otherwise each one becomes the nearest
+ * colour in the palette of the target.
+ *
+ * The methods return false if the drawing failed. Drawing nothing, because it
+ * is all out of the clipping, is not a failure.
+ */
+#pragma once
+
+#include <jgame/GraphicsDefs.h>
+#include <jgame/SupportDefs.h>
+
+namespace jgame {
+
+class Bitmap;
+
+class Canvas {
+public:
+	// The canvas keeps a reference to `target`
+	explicit Canvas(Bitmap* target);
+	~Canvas();
+
+	Canvas(const Canvas&) = delete;
+	Canvas& operator=(const Canvas&) = delete;
+
+	Bitmap* Target() const;
+
+	// The point of the bitmap that is (0, 0) for the canvas, in the bitmap's
+	// coordinates (whatever the origin was)
+	void SetOrigin(const GFX::point& origin);
+	GFX::point Origin() const;
+
+	// Nothing is drawn out of `rect`, which is relative to the origin there is
+	// now: moving the origin afterwards doesn't move the clipping. It
+	// replaces the clipping there was. The one of the bitmap
+	// (GraphicsEngine::SetClipping()) holds as well.
+	void SetClipping(const GFX::rect& rect);
+	void ClearClipping();
+
+	// `source`, or the part of it in `sourceRect`, with its left top corner in
+	// `where`, as big as it is
+	bool Blit(const Bitmap* source, const GFX::point& where);
+	bool Blit(const Bitmap* source, const GFX::rect& sourceRect,
+		const GFX::point& where);
+
+	// The same, stretched to fill `destRect` (without smoothing). `sourceRect`
+	// must be all inside `source`.
+	bool BlitScaled(const Bitmap* source, const GFX::rect& destRect);
+	bool BlitScaled(const Bitmap* source, const GFX::rect& sourceRect,
+		const GFX::rect& destRect);
+
+	// `source` where `mask`, an 8 bit bitmap, lets it through: its values are
+	// GraphicsEngine::MASK_VALUES. `maskOrigin` is the point of the mask that
+	// goes with the left top corner of `source`. Out of the mask nothing is
+	// drawn.
+	bool BlitMasked(const Bitmap* source, const GFX::point& where,
+		const Bitmap* mask, const GFX::point& maskOrigin);
+
+private:
+	class ClipSetter;
+
+	Bitmap* fTarget;
+	GFX::point fOrigin;
+
+	// In the bitmap's coordinates. They are not a GFX::rect because the sum with
+	// the origin may not fit in its 16 bits.
+	bool fHasClip;
+	int32 fClipX;
+	int32 fClipY;
+	int32 fClipW;
+	int32 fClipH;
+};
+
+} // namespace jgame

@@ -6,6 +6,7 @@
  */
 
 #include <jgame/Bitmap.h>
+#include <jgame/Canvas.h>
 #include <jgame/GraphicsDefs.h>
 #include <jgame/GraphicsEngine.h>
 #include <jgame/Log.h>
@@ -416,9 +417,7 @@ Bitmap::FillCircle(const int16& centerX, const int16& centerY, const uint32 radi
 void
 Bitmap::BlitTo(Bitmap* target, const GFX::point& where) const
 {
-	GFX::rect sourceRect = { 0, 0, Width(), Height() };
-	GFX::rect destRect = sourceRect.OffsetByCopy(where.x, where.y);
-	GraphicsEngine::BlitBitmap(this, &sourceRect, target, &destRect);
+	Canvas(target).Blit(this, where);
 }
 
 

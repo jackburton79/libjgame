@@ -21,6 +21,9 @@
 
 using namespace jgame;
 
+// The old name of Canvas::BlitMasked(), which does the work
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 static int sFailures = 0;
 
 // Count non-zero pixels in a 32bpp bitmap: how much of the sprite got blitted.

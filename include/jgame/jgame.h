@@ -11,6 +11,7 @@
 #include <jgame/AudioStream.h>
 #include <jgame/Bitmap.h>
 #include <jgame/Bytes.h>
+#include <jgame/Canvas.h>
 #include <jgame/EncryptedStream.h>
 #include <jgame/Events.h>
 #include <jgame/FileStream.h>

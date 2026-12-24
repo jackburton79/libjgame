@@ -21,11 +21,17 @@ public:
 		MASK_COMPLETELY = 255
 	};
 
+	// The blits here and below are the old ones, to be taken away: Canvas does
+	// the same on any bitmap, the screen's one included. (These change the
+	// destination rect, to the part that was drawn)
+	[[deprecated("use Canvas::Blit()")]]
 	static bool BlitBitmap(const Bitmap* sourceBitmap, GFX::rect* sourceRect,
 						   Bitmap* destBitmap, GFX::rect* destRect);
+	[[deprecated("use Canvas::BlitMasked()")]]
 	static bool BlitBitmapWithMask(const Bitmap* sourceBitmap, GFX::rect* sourceRect,
 								Bitmap* destBitmap, GFX::rect* destRect,
 								const Bitmap* mask, GFX::rect* maskRect);
+	[[deprecated("use Canvas::BlitScaled()")]]
 	static bool BlitBitmapScaled(const Bitmap* sourceBitmap, GFX::rect* sourceRect,
 							Bitmap* destBitmap, GFX::rect* destRect);
 
@@ -33,11 +39,14 @@ public:
 		BLITTING_NORMAL = 0,
 		BLITTING_SCALED = 1
 	};
+	[[deprecated("use Canvas::Blit()")]]
 	bool BlitToScreen(const Bitmap* sourceBitmap,
 						  const GFX::point& position);
+	[[deprecated("use Canvas::Blit()")]]
 	bool BlitToScreen(const Bitmap* sourceBitmap,
 					  GFX::rect* sourceRect,
 					  GFX::rect* destRect);
+	[[deprecated("use Canvas::BlitScaled()")]]
 	bool BlitToScreenScaled(const Bitmap* sourceBitmap,
 					  GFX::rect* sourceRect,
 					  GFX::rect* destRect);
