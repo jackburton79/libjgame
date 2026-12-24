@@ -497,22 +497,22 @@ SoundBuffer::AvailableData() const
 }
 
 
-void
+uint32
 SoundEngine::PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 	uint16 bitsPerSample, uint32 sampleRate, float volume)
 {
 	if (data == nullptr || dataSize == 0 || (bitsPerSample != 8 && bitsPerSample != 16)
 			|| channels == 0 || sampleRate == 0 || volume <= 0.0f)
-		return;
+		return 0;
 	if (!_EnsureDevice())
-		return;
+		return 0;
 
 	// Convert here, on the caller's thread, so the callback only adds
 	ConverterType* converter = NewConverter(FormatForBits(bitsPerSample), channels, sampleRate);
 	if (converter == nullptr) {
 		std::cerr << Log::Red << "SoundEngine::PlaySample(): " << SDL_GetError()
 			<< Log::Normal << std::endl;
-		return;
+		return 0;
 	}
 	std::vector<int16> converted;
 	if (SDL_AudioStreamPut(converter, data, (int)dataSize) == 0
@@ -526,7 +526,7 @@ SoundEngine::PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 	}
 	SDL_FreeAudioStream(converter);
 	if (converted.empty())
-		return;
+		return 0;
 	if (volume < 1.0f) {
 		for (int16& sample : converted)
 			sample = (int16)(sample * volume);
@@ -552,6 +552,21 @@ SoundEngine::PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 	slot.data.swap(converted);
 	slot.position = 0;
 	slot.active = true;
+	slot.id = ++fLastSampleId;
+	const uint32 id = slot.id;
+	_UnlockDevice();
+	return id;
+}
+
+
+void
+SoundEngine::StopSample(uint32 id)
+{
+	_LockDevice();
+	for (OneShotSound& slot : fOneShots) {
+		if (slot.id == id)
+			slot.active = false;
+	}
 	_UnlockDevice();
 }
 

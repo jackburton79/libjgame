@@ -65,6 +65,14 @@ main()
 	}
 	CHECK(engine->IsStreamPlaying(), "the stream is playing");
 
+	// Each sound has its own number, and can be stopped, more than once too
+	const uint32 first = engine->PlaySample(mono8.data(), (uint32)mono8.size(), 1, 8, 8000);
+	const uint32 second = engine->PlaySample(mono8.data(), (uint32)mono8.size(), 1, 8, 8000);
+	CHECK(first != 0 && second != 0 && first != second, "the numbers of the sounds");
+	CHECK(engine->PlaySample(nullptr, 0, 1, 8, 8000) == 0, "no number without a sound");
+	engine->StopSample(first);
+	engine->StopSample(first);
+
 	// The legacy ring buffer shares the device too
 	CHECK(engine->InitBuffers(true, true, 22050, 1 << 16), "InitBuffers");
 	engine->StartStopAudio();
