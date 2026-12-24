@@ -107,7 +107,7 @@ public:
 
 	// Streams `stream` (which the engine takes over, any channel count and
 	// rate) as the music, after stopping the one already playing. `volume` is 0-1; a `fadeInMs` above 0
-	// raises the volume from silence over that time. Returns false if the audio
+	// raises the volume from silence over that time. Returns false if the
 	// audio device can't be opened (the stream is deleted).
 	bool PlayStream(AudioStream* stream, float volume = 1.0f, uint32 fadeInMs = 0);
 	// Ends the stream; with `fadeOutMs` above 0 it fades out first.

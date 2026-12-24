@@ -1,3 +1,15 @@
+/*
+ * GraphicsEngine.h
+ *
+ * The window and the screen. The screen is a Bitmap as big as SetVideoMode()
+ * says: a game draws on it with a Canvas, and Update() shows it, scaled to the
+ * window. One frame is:
+ *
+ *   Events::Pump();
+ *   Canvas canvas(gfx->ScreenBitmap());
+ *   ...
+ *   gfx->Update();
+ */
 #pragma once
 
 #include <jgame/Bitmap.h>
@@ -11,14 +23,18 @@ class GraphicsEngine {
 public:
 	struct RenderContext;
 
+	// The only one there is: null before Initialize(), which starts SDL's video,
+	// and after Destroy(), which stops SDL altogether
 	static GraphicsEngine* Get();
 	static bool Initialize();
 	static void Destroy();
 
+	// What a pixel of the mask does to the one drawn there, in
+	// Canvas::BlitMasked(). Any other value is like MASK_NO_MASK.
 	enum MASK_VALUES {
-		MASK_NO_MASK = 0,
-		MASK_SHADE = 1,
-		MASK_COMPLETELY = 255
+		MASK_NO_MASK = 0,		// draws it
+		MASK_SHADE = 1,			// draws one in four
+		MASK_COMPLETELY = 255	// leaves it out
 	};
 
 	// The blits here and below are the old ones, to be taken away: Canvas does
@@ -51,6 +67,9 @@ public:
 					  GFX::rect* sourceRect,
 					  GFX::rect* destRect);
 
+	// Nothing is drawn on the screen out of `rect`, until another one is set or it
+	// is taken away with null. The canvases follow it, besides their own
+	// clipping (which is usually all it takes, see Canvas::SetClipping()).
 	void SetClipping(const GFX::rect* rect);
 
 	enum VIDEOMODE_FLAGS {
@@ -59,7 +78,11 @@ public:
 		// Scale the screen to the window without smoothing (for pixel art)
 		VIDEOMODE_PIXELATED = 2
 	};
-	void SetVideoMode(uint16 x, uint16 y, uint16 depth, uint16 flags);
+	// Makes the window, the first time, and a screen of `width` by `height`
+	// pixels, black. `flags` are VIDEOMODE_FLAGS. The screen has always 32 bits per
+	// pixel, whatever `depth` says. The ScreenBitmap() there was is released.
+	// Throws std::runtime_error if it fails.
+	void SetVideoMode(uint16 width, uint16 height, uint16 depth, uint16 flags);
 	// The window can have a size of its own: the screen is scaled to fit it,
 	// keeping its proportions. A game can then draw at a low resolution and
 	// show it bigger. Call it after SetVideoMode(). Where the window is always
@@ -76,19 +99,27 @@ public:
 	// The SDL window and renderer the engine draws on (null before SetVideoMode())
 	SDL_Window* Window() const;
 	SDL_Renderer* Renderer() const;
+	// Remembers the size and the flags of the screen, to go back to them after
+	// another SetVideoMode()
 	void SaveCurrentMode();
 	void RestorePreviousMode();
 
 	GFX::rect ScreenFrame() const;
+	// Update() shows the screen moved by so many pixels, to shake it for example
 	void SetRenderingOffset(const GFX::point& point);
 
 	void SetWindowCaption(const char* caption);
 
+	// The screen, to draw on. Null before SetVideoMode(), and another one after
+	// each call to it: the engine owns it.
 	Bitmap* ScreenBitmap();
+	// Shows in the window what was drawn on the screen
 	void Update();
 
+	// The screen as a BMP file
 	bool SaveScreenshot(const char* path);
 
+	// How bright Update() shows the screen: 255 as it is, 0 black
 	void SetFade(uint16 value);
 
 private:

@@ -1,36 +1,39 @@
 /*
  * Canvas.h
  *
- * Draws on a Bitmap (the screen, GraphicsEngine::ScreenBitmap(), is one too).
- * It is a small object to make where the drawing is done, and to throw away
- * after:
+ * Everything that is drawn is drawn with a Canvas, on a Bitmap: the screen
+ * (GraphicsEngine::ScreenBitmap()) or any other. It is a small object, to make
+ * where the drawing is done and to throw away after:
  *
- *   Canvas canvas(screen);
+ *   Canvas canvas(gfx->ScreenBitmap());
  *   canvas.SetOrigin(window.LeftTop());
  *   canvas.SetClipping(GFX::rect(0, 0, window.w, window.h));
+ *   canvas.FillRect(GFX::rect(0, 0, window.w, window.h), GFX::Color(40, 40, 60));
  *   canvas.Blit(icon, GFX::point(4, 4));
+ *   font.DrawText(canvas, 24, 4, "Inventory", white);
  *
- * The origin and the clipping belong to the canvas, not to the bitmap: they
- * end with it, and two canvases on the same bitmap don't disturb each other.
+ * Don't keep one for the screen across GraphicsEngine::SetVideoMode(), which
+ * makes a new screen bitmap: it would go on drawing on the old one.
  *
- * A point says where to draw, a rect how big too: Blit() takes a point and
- * never scales, BlitScaled() takes a rect. The rects passed are never changed.
+ * Origin and clipping: they belong to the canvas, not to the bitmap. They end
+ * with it, and two canvases on the same bitmap don't disturb each other.
  *
- * What is transparent in a bitmap (Bitmap::SetColorKey(), SetAlpha()) stays so
- * in all of these. Between two 8 bit bitmaps the pixels are copied as they are
- * only if the palettes are the same: otherwise each one becomes the nearest
- * colour in the palette of the target.
+ * Points and rects: a point says where to draw, a rect how big too. So Blit()
+ * takes a point and never scales, BlitScaled() takes a rect. The rects passed
+ * are never changed. The same rect or circle covers the same area whether it is
+ * filled or stroked.
  *
- * A colour is a GFX::Color (its alpha doesn't count), or a number in the
- * bitmap's format: what Bitmap::MapRGBColor() gives, or in an 8 bit bitmap the
- * index in the palette.
+ * Colours: a GFX::Color (its alpha doesn't count), or a number in the bitmap's
+ * format, which is what Bitmap::MapRGBColor() gives or, in an 8 bit bitmap, the
+ * index in the palette. The number is quicker if the same colour is used many
+ * times.
  *
- * Text is up to Font, which draws on a canvas.
+ * Transparency: the blits leave out what is transparent in the source, see
+ * Bitmap::SetColorKey() and SetAlpha().
  *
- * Filled or stroked, the same rect or circle covers the same area.
- *
- * The blits return false if the drawing failed. Drawing nothing, because it
- * is all out of the clipping, is not a failure.
+ * 8 bit bitmaps: from one to another the pixels are copied as they are only if
+ * the two palettes are the same. Otherwise each pixel becomes the nearest colour
+ * in the palette of the target.
  */
 #pragma once
 
@@ -46,7 +49,7 @@ class Polygon;
 
 class Canvas {
 public:
-	// The canvas keeps a reference to `target`
+	// The canvas keeps a reference to `target`, which can't be null
 	explicit Canvas(Bitmap* target);
 	~Canvas();
 
@@ -67,6 +70,9 @@ public:
 	void SetClipping(const GFX::rect& rect);
 	void ClearClipping();
 
+	// The blits return false if the drawing failed. Drawing nothing, because it
+	// is all out of the clipping, is not a failure.
+
 	// `source`, or the part of it in `sourceRect`, with its left top corner in
 	// `where`, as big as it is
 	bool Blit(const Bitmap* source, const GFX::point& where);
@@ -74,20 +80,21 @@ public:
 		const GFX::point& where);
 
 	// The same, stretched to fill `destRect` (without smoothing). `sourceRect`
-	// must be all inside `source`.
+	// must be all inside `source`. It makes a stretched copy each time: for what
+	// is drawn in every frame it is better to keep one.
 	bool BlitScaled(const Bitmap* source, const GFX::rect& destRect);
 	bool BlitScaled(const Bitmap* source, const GFX::rect& sourceRect,
 		const GFX::rect& destRect);
 
-	// `source` where `mask`, an 8 bit bitmap, lets it through: its values are
+	// `source` where `mask`, an 8 bit bitmap, lets it through: see
 	// GraphicsEngine::MASK_VALUES. `maskOrigin` is the point of the mask that
 	// goes with the left top corner of `source`. Out of the mask nothing is
 	// drawn.
 	bool BlitMasked(const Bitmap* source, const GFX::point& where,
 		const Bitmap* mask, const GFX::point& maskOrigin);
 
-	// To make a picture out of pixels there are already, Bitmap::ImportData() is
-	// much quicker
+	// (If the pixels of a picture are ready in memory, Bitmap::ImportData() is
+	// much quicker)
 	void PutPixel(const GFX::point& where, uint32 color);
 	void PutPixel(const GFX::point& where, const GFX::Color& color);
 

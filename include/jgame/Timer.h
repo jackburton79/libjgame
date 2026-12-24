@@ -3,6 +3,13 @@
  *
  *  Created on: 11/ago/2012
  *      Author: stefano
+ *
+ * Time, in milliseconds, in three ways:
+ *
+ * - Ticks(), Wait() and WaitSync(), the clock and the way to keep the pace;
+ * - named timers: Set() one, and ask it now and then whether it Expired();
+ * - callbacks: AddOneShotTimer() and AddPeriodicTimer(). They are run by
+ *   Events::Pump(), so on the game's own thread, and only if it is called.
  */
 
 #pragma once
@@ -22,18 +29,27 @@ class Timer {
 public:
 	static bool Initialize();
 	static void TearDown();
+	// A timer that expires after `delay`. It takes the place of the one with the
+	// same name, which is deleted. TearDown() deletes them all.
 	static Timer* Set(const char* name, uint32 delay);
+	// Null if there is none by that name
 	static Timer* Get(const char* name);
 
 	bool Expired();
+	// Starts again from now, with the same delay
 	void Rearm();
 
 	static void Wait(uint32 delay);
+	// Waits until `maxDelay` after `start` (a time from Ticks()); not at all if it
+	// is past already
 	static void WaitSync(uint32 start, uint32 maxDelay);
+	// `func` is called with `parameter`, once or every `interval`. They return the
+	// number of the timer, 0 if it can't be made.
 	static int AddOneShotTimer(uint32 time, timer_function func, void* parameter);
 	static int AddPeriodicTimer(uint32 interval, timer_function func, void* parameter);
 	static void RemovePeriodicTimer(int id);
 
+	// Since SDL was started
 	static uint32 Ticks();
 
 	class Functor {

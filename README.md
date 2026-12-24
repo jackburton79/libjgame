@@ -141,14 +141,14 @@ int main(int, char**)
 	gfx->SetVideoMode(320, 200, 32, GraphicsEngine::VIDEOMODE_PIXELATED);
 	gfx->SetWindowSize(960, 600);
 
-	Bitmap* screen = gfx->ScreenBitmap();
-	Canvas canvas(screen);
 	while (!Events::QuitRequested()) {
 		Events::Pump();
 		if (Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE))
 			Events::RequestQuit();
 
+		Bitmap* screen = gfx->ScreenBitmap();
 		screen->Clear(screen->MapRGBColor(20, 20, 60));
+		Canvas canvas(screen);
 		Font::Builtin().DrawCentered(canvas, 160, 90, "HELLO JGAME",
 			screen->MapRGBColor(255, 255, 255), 4);
 		gfx->Update();
@@ -161,8 +161,58 @@ int main(int, char**)
 }
 ```
 
-The programs in `test/` are also good examples of how each module is used
-(for instance `FontTest.cpp`, `SynthTest.cpp` and `EventsTest.cpp`).
+[`examples/drawing.cpp`](examples/drawing.cpp) goes on from there: a sprite, a
+pattern, and a window with things that scroll inside it. The programs in `test/` are also good examples of how each module is used
+(for instance `CanvasTest.cpp`, `SynthTest.cpp` and `EventsTest.cpp`).
+
+## Drawing
+
+The screen is a `Bitmap`, like the sprites; what draws on it is a `Canvas`, made
+on the spot and thrown away after:
+
+```cpp
+Canvas canvas(gfx->ScreenBitmap());
+canvas.SetOrigin(window.LeftTop());                      // (0, 0) is here now
+canvas.SetClipping(GFX::rect(0, 0, window.w, window.h)); // and nothing goes out of this
+
+canvas.FillRect(GFX::rect(0, 0, window.w, window.h), GFX::Color(40, 40, 60));
+canvas.Blit(sprite, GFX::point(4, 4));                   // a point: as big as it is
+canvas.BlitScaled(sprite, GFX::rect(4, 20, 32, 32));     // a rect: stretched to fill it
+canvas.FillCircle(GFX::point(60, 20), 10, black, Pattern::Dither(8)); // half the pixels
+font.DrawText(canvas, 4, 60, "HELLO", white);
+```
+
+- The origin and the clipping end with the canvas.
+- A colour is a `GFX::Color`, or a number in the format of the bitmap
+  (`Bitmap::MapRGBColor()`, or the index in the palette of an 8 bit one).
+- What is transparent is up to the bitmap that is blitted:
+  `Bitmap::SetColorKey()`.
+- To fill a bitmap with pixels that are ready in memory use
+  `Bitmap::ImportData()`, not a `PutPixel()` for each.
+
+### From 3.x to 4.0
+
+`Canvas` takes the place of the drawing methods of `Bitmap` and of the blits of
+`GraphicsEngine`. The old ones still work, but they are deprecated and will be
+taken away: the compiler warns about each call. A game built with `-Werror` needs
+`-Wno-error=deprecated-declarations` until it has none left.
+
+| 3.x | 4.0 |
+|-----|-----|
+| `sprite->BlitTo(target, point)`, `gfx->BlitToScreen()`, `GraphicsEngine::BlitBitmap()` | `canvas.Blit()` |
+| `gfx->BlitToScreenScaled()`, `GraphicsEngine::BlitBitmapScaled()` | `canvas.BlitScaled()` |
+| `GraphicsEngine::BlitBitmapWithMask()` | `canvas.BlitMasked()` |
+| `bitmap->FillRect()`, `StrokeLine()`, `PutPixel()`... | the same on `canvas`, with a `GFX::point` instead of two numbers |
+| `bitmap->StrokeRect()` | `canvas.StrokeRect()`: a pixel smaller, add 1 to the width and the height for the same picture |
+| `bitmap->FillCircle()` | `canvas.FillCircle()`: a pixel larger, take 1 from the radius for the same picture |
+| `bitmap->FillRectDithered(rect, color, level)` | `canvas.FillRect(rect, color, Pattern::Dither(level))` |
+| `font.DrawText(bitmap, ...)`, `DrawCentered()` | the same with a `canvas` |
+| `bitmap->GetMirrored()` | gone: `Clone()`, then `Mirror()` |
+
+The blits don't change the rects they are given any more, and `BlitScaled()`
+leaves out what is transparent. A class that derives from `Font` has to override
+the `DrawGlyph()` with a `Canvas`: the compiler does not warn if it still has the
+old one.
 
 ## Android
 
