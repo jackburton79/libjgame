@@ -1,3 +1,4 @@
+#include <jgame/Canvas.h>
 #include <jgame/Bitmap.h>
 #include <jgame/Events.h>
 #include <jgame/Keyboard.h>
@@ -182,7 +183,22 @@ main()
 	Bitmap* screen = new Bitmap(kW, kH, 32);
 	screen->Clear(0);
 	TouchControls::UseDefaultLayout(kW, kH);
+	{
+		Canvas canvas(screen);
+		TouchControls::Draw(canvas);
+	}
+	Bitmap* drawnOnCanvas = screen->Clone();
+	screen->Clear(0);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 	TouchControls::Draw(screen);
+#pragma GCC diagnostic pop
+	bool same = true;
+	for (int y = 0; y < screen->Height(); y++)
+		for (int x = 0; x < screen->Width(); x++)
+			same = same && screen->GetPixel(x, y) == drawnOnCanvas->GetPixel(x, y);
+	CHECK(same, "the old Draw() is not like the one with a canvas");
+	drawnOnCanvas->Release();
 	int drawn = 0;
 	for (int y = 0; y < kH; y++)
 		for (int x = 0; x < kW; x++)

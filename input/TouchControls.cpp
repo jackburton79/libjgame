@@ -333,8 +333,20 @@ TouchControls::UseDefaultLayout(uint16 width, uint16 height)
 void
 TouchControls::Draw(Bitmap* target)
 {
-	if (target == nullptr || !IsOn())
+	if (target == nullptr)
 		return;
+	Canvas canvas(target);
+	Draw(canvas);
+}
+
+
+/* static */
+void
+TouchControls::Draw(Canvas& canvas)
+{
+	if (!IsOn())
+		return;
+	Bitmap* target = canvas.Target();
 	const uint32 white = target->MapRGBColor(255, 255, 255);
 	const uint32 grey = target->MapRGBColor(150, 150, 160);
 	const uint32 dark = target->MapRGBColor(20, 20, 30);
@@ -342,7 +354,6 @@ TouchControls::Draw(Bitmap* target)
 	bool held[Keyboard::KEY_COUNT];
 	HeldKeys(held);
 
-	Canvas canvas(target);
 	if (sHasStick) {
 		Finger* finger;
 		if (StickFinger(&finger)) {

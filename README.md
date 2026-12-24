@@ -206,7 +206,7 @@ taken away: the compiler warns about each call. A game built with `-Werror` need
 | `bitmap->StrokeRect()` | `canvas.StrokeRect()`: a pixel smaller, add 1 to the width and the height for the same picture |
 | `bitmap->FillCircle()` | `canvas.FillCircle()`: a pixel larger, take 1 from the radius for the same picture |
 | `bitmap->FillRectDithered(rect, color, level)` | `canvas.FillRect(rect, color, Pattern::Dither(level))` |
-| `font.DrawText(bitmap, ...)`, `DrawCentered()` | the same with a `canvas` |
+| `font.DrawText(bitmap, ...)`, `DrawCentered()`, `TouchControls::Draw(bitmap)` | the same with a `canvas` |
 | `bitmap->GetMirrored()` | gone: `Clone()`, then `Mirror()` |
 
 The blits don't change the rects they are given any more, and `BlitScaled()`
