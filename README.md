@@ -207,6 +207,7 @@ taken away: the compiler warns about each call. A game built with `-Werror` need
 | `bitmap->FillRectDithered(rect, color, level)` | `canvas.FillRect(rect, color, Pattern::Dither(level))` |
 | `font.DrawText(bitmap, ...)`, `DrawCentered()`, `TouchControls::Draw(bitmap)` | the same with a `canvas` |
 | `GraphicsEngine::Initialize()`, `SetVideoMode()`, `SetWindowSize()`, `SetWindowCaption()` to start | `GraphicsEngine::Initialize(caption, width, height, scale, flags)` |
+| `GFX::kPaletteYellow`, `kPaletteRed`... | gone: `GFX::Palette(color, color)` makes one |
 | `bitmap->GetMirrored()` | gone: `Clone()`, then `Mirror()` |
 
 The blits don't change the rects they are given any more, and `BlitScaled()`
