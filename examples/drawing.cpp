@@ -71,14 +71,11 @@ DrawWindow(Bitmap* screen, const GFX::rect& frame, const Bitmap* gem, int scroll
 int
 main(int, char**)
 {
-	if (!GraphicsEngine::Initialize() || !Timer::Initialize())
+	if (!GraphicsEngine::Initialize("jgame: drawing", 160, 100, 6,
+			GraphicsEngine::VIDEOMODE_PIXELATED) || !Timer::Initialize())
 		return 1;
 
 	GraphicsEngine* gfx = GraphicsEngine::Get();
-	gfx->SetWindowCaption("jgame: drawing");
-	gfx->SetVideoMode(160, 100, 32, GraphicsEngine::VIDEOMODE_PIXELATED);
-	gfx->SetWindowSize(960, 600);
-
 	Bitmap* gem = MakeGem();
 	const GFX::rect window(90, 20, 56, 60);
 	int frame = 0;

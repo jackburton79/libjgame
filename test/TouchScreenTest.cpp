@@ -39,12 +39,11 @@ Touch(Uint32 type, float x, float y, int w, int h)
 int
 main()
 {
-	if (!GraphicsEngine::Initialize()) {
+	if (!GraphicsEngine::Initialize("test", 320, 240, 1, GraphicsEngine::VIDEOMODE_PIXELATED)) {
 		std::printf("GraphicsEngine::Initialize failed\n");
 		return EXIT_FAILURE;
 	}
 	GraphicsEngine* gfx = GraphicsEngine::Get();
-	gfx->SetVideoMode(320, 240, 32, GraphicsEngine::VIDEOMODE_PIXELATED);
 	CHECK(gfx->CanToggleFullscreen(), "a computer can toggle full screen");
 	// A window wider than the screen: 1600x900 shows it 3.75 times bigger, with 200 pixels on each side
 	gfx->SetWindowSize(1600, 900);

@@ -102,6 +102,29 @@ GraphicsEngine::Initialize()
 
 
 /* static */
+bool
+GraphicsEngine::Initialize(const char* caption, uint16 width, uint16 height,
+	uint16 scale, uint16 flags)
+{
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+	if (!Initialize())
+		return false;
+#pragma GCC diagnostic pop
+	try {
+		sGraphicsEngine->SetVideoMode(width, height, 32, flags);
+	} catch (const std::exception& e) {
+		std::cerr << "GraphicsEngine::Initialize(): " << e.what() << std::endl;
+		Destroy();
+		return false;
+	}
+	sGraphicsEngine->SetWindowSize(width * scale, height * scale);
+	sGraphicsEngine->SetWindowCaption(caption);
+	return true;
+}
+
+
+/* static */
 void
 GraphicsEngine::Destroy()
 {
@@ -329,8 +352,9 @@ GraphicsEngine::SetWindowSize(uint16 width, uint16 height)
 	SDL_Window* window = fRenderContext->SDLWindow;
 	// Where the window is always the whole screen (Android) it has no size of
 	// its own: SDL would take the size as the window's all the same, and draw
-	// in that much of the screen only
-	if (window == nullptr || (fFlags & VIDEOMODE_FULLSCREEN) || !CanToggleFullscreen())
+	// in that much of the screen only. (In full screen SDL keeps the size for when
+	// the window comes back)
+	if (window == nullptr || !CanToggleFullscreen())
 		return;
 
 	SDL_SetWindowSize(window, width, height);
@@ -361,14 +385,7 @@ GraphicsEngine::SetFullscreen(bool on)
 	if (SDL_SetWindowFullscreen(window, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) != 0) {
 		std::cerr << "GraphicsEngine::SetFullscreen(" << on << "): "
 			<< SDL_GetError() << std::endl;
-		return;
 	}
-	// What SetVideoMode() was given is kept true, for SetWindowSize() and
-	// for the mode SaveCurrentMode() remembers
-	if (on)
-		fFlags |= VIDEOMODE_FULLSCREEN;
-	else
-		fFlags &= ~VIDEOMODE_FULLSCREEN;
 }
 
 
