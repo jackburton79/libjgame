@@ -93,10 +93,6 @@ GraphicsEngine::Initialize()
 		return false;
 	}
 
-	if (!GFX::InitializeGlobalPalettes()) {
-		return false;
-	}
-
 	return true;
 }
 
@@ -130,7 +126,6 @@ GraphicsEngine::Destroy()
 {
 	delete sGraphicsEngine;
 	sGraphicsEngine = nullptr;
-	GFX::DestroyGlobalPalettes();
 }
 
 
