@@ -6,6 +6,8 @@
 
 #include <jgame/SupportDefs.h>
 
+#include <string>
+
 namespace jgame {
 
 // Live keyboard state, and whether typed text is delivered
@@ -37,24 +39,30 @@ public:
 	// touch controls stand for count too (see Gamepad.h and TouchControls.h), and
 	// so does the Back key of a phone, as Escape.
 	static bool IsKeyDown(Key key);
-	// Whether the key went down since the last Events::Pump() (no auto-repeat)
-	static bool WasKeyPressed(Key key);
+	// Whether the key went down in the last Events::Pump(). With `repeats`, also
+	// again and again while it is held down: for Backspace in a text field.
+	static bool WasKeyPressed(Key key, bool repeats = false);
 
 	// Text input (the characters typed, as the layout makes them) is on while a
 	// text field has the focus.
 	static void StartTextInput();
 	static void StopTextInput();
+	// The characters typed in the last Events::Pump(), in UTF-8
+	static const std::string& TypedText();
 
 private:
 	friend class Events;
 	friend class Gamepad;
 	friend class TouchControls;
 	static void _BeginFrame();
-	static void _KeyDown(int scancode);
+	static void _KeyDown(int scancode, bool repeated);
+	static void _TextTyped(const char* text);
 	// A key a game controller stands for went down (see Gamepad.h)
 	static void _VirtualPress(Key key);
 
 	static bool sPressed[KEY_COUNT];
+	static bool sRepeated[KEY_COUNT];
+	static std::string sTypedText;
 };
 
 } // namespace jgame
