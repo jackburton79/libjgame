@@ -5,6 +5,7 @@
 #include <jgame/Canvas.h>
 
 #include <jgame/Bitmap.h>
+#include <jgame/Font.h>
 #include <jgame/GraphicsEngine.h>
 #include <jgame/Polygon.h>
 
@@ -588,6 +589,18 @@ Canvas::FillPolygon(const Polygon& polygon, const GFX::Color& color,
 	const Pattern& pattern)
 {
 	FillPolygon(polygon, _MapColor(color), pattern);
+}
+
+
+void
+Canvas::_DrawOldGlyph(const Font& font, int x, int y, uint8 ch, uint32 color,
+	int scale)
+{
+	ClipSetter clip(*this);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+	font.DrawGlyph(fTarget, fOrigin.x + x, fOrigin.y + y, ch, color, scale);
+#pragma GCC diagnostic pop
 }
 
 } // namespace jgame

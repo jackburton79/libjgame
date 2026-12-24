@@ -142,13 +142,14 @@ int main(int, char**)
 	gfx->SetWindowSize(960, 600);
 
 	Bitmap* screen = gfx->ScreenBitmap();
+	Canvas canvas(screen);
 	while (!Events::QuitRequested()) {
 		Events::Pump();
 		if (Keyboard::WasKeyPressed(Keyboard::KEY_ESCAPE))
 			Events::RequestQuit();
 
 		screen->Clear(screen->MapRGBColor(20, 20, 60));
-		Font::Builtin().DrawCentered(screen, 160, 90, "HELLO JGAME",
+		Font::Builtin().DrawCentered(canvas, 160, 90, "HELLO JGAME",
 			screen->MapRGBColor(255, 255, 255), 4);
 		gfx->Update();
 		Timer::Wait(16);

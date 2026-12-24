@@ -29,11 +29,11 @@ public:
 	virtual int Height() const override { return 4; }
 	virtual int Advance(uint8 ch) const override { return ch == ' ' ? 3 : 6; }
 	virtual int GlyphWidth(uint8 ch) const override { return ch == ' ' ? 0 : 4; }
-	virtual void DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32 color,
+	virtual void DrawGlyph(Canvas& canvas, int x, int y, uint8 ch, uint32 color,
 		int scale) const override
 	{
 		if (ch != ' ')
-			Canvas(target).FillRect(GFX::rect(x, y, 4 * scale, 4 * scale), color);
+			canvas.FillRect(GFX::rect(x, y, 4 * scale, 4 * scale), color);
 	}
 };
 
@@ -49,13 +49,26 @@ public:
 	{
 		return ch == 'x' || ch == 'g' ? 3 : 0;
 	}
-	virtual void DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32,
+	virtual void DrawGlyph(Canvas& canvas, int x, int y, uint8 ch, uint32,
 		int scale) const override
 	{
 		if (ch == 'x')		// small: sits on the baseline, 2 down
-			Canvas(target).FillRect(GFX::rect(x, y + 2 * scale, 3 * scale, 2 * scale), kInk);
+			canvas.FillRect(GFX::rect(x, y + 2 * scale, 3 * scale, 2 * scale), kInk);
 		else if (ch == 'g')	// tall, with a tail: 1 down
-			Canvas(target).FillRect(GFX::rect(x, y + 1 * scale, 3 * scale, 4 * scale), kInk);
+			canvas.FillRect(GFX::rect(x, y + 1 * scale, 3 * scale, 4 * scale), kInk);
+	}
+};
+
+// One that still has the old DrawGlyph(), on a Bitmap
+class OldFont : public Font {
+public:
+	virtual int Height() const override { return 4; }
+	virtual int Advance(uint8) const override { return 6; }
+	virtual int GlyphWidth(uint8) const override { return 4; }
+	virtual void DrawGlyph(Bitmap* target, int x, int y, uint8, uint32 color,
+		int scale) const override
+	{
+		Canvas(target).FillRect(GFX::rect(x, y, 4 * scale, 4 * scale), color);
 	}
 };
 
@@ -99,28 +112,66 @@ main()
 	CHECK(font.TextWidth("AB", 2) == 20, "the width doesn't follow the scale");
 
 	Bitmap* bitmap = new Bitmap(60, 20, 32);
+	Canvas canvas(bitmap);
 	const uint32 white = bitmap->MapRGBColor(255, 255, 255);
 	const uint32 black = bitmap->MapRGBColor(0, 0, 0);
 	const uint32 back = bitmap->MapRGBColor(0, 0, 255);
 
 	// The pen moves by the advance, a space leaves a gap
 	bitmap->Clear(back);
-	font.DrawText(bitmap, 1, 2, "A B", white);
+	font.DrawText(canvas, 1, 2, "A B", white);
 	CHECK(CountPixels(bitmap, white) == 32, "two squares aren't 32 pixels");
 	CHECK(bitmap->GetPixel(1, 2) == white, "the first square isn't where it should be");
 	CHECK(bitmap->GetPixel(5, 2) == back, "painted between the squares");
 	CHECK(bitmap->GetPixel(10, 2) == white, "the second square isn't after the space");
 
 	bitmap->Clear(back);
-	font.DrawText(bitmap, 0, 0, "A", white, 3);
+	font.DrawText(canvas, 0, 0, "A", white, 3);
 	CHECK(CountPixels(bitmap, white) == 144, "scale 3 doesn't give a 12 by 12 square");
 
 	// Centred on 30, over a shadow one pixel down and right
 	bitmap->Clear(back);
-	font.DrawCentered(bitmap, 30, 5, "A", white);
+	font.DrawCentered(canvas, 30, 5, "A", white);
 	CHECK(bitmap->GetPixel(28, 5) == white, "the centred text is not where it should be");
 	CHECK(bitmap->GetPixel(32, 9) == black, "the shadow is missing");
 	CHECK(bitmap->GetPixel(28, 5) != black, "the shadow covered the text");
+
+	// The origin and the clipping are the canvas' ones, also with an old font
+	const OldFont old;
+	const Font* const fonts[] = { &font, &old };
+	for (const Font* each : fonts) {
+		bitmap->Clear(back);
+		Canvas moved(bitmap);
+		moved.SetOrigin(GFX::point(10, 5));
+		moved.SetClipping(GFX::rect(0, 1, 8, 2));
+		each->DrawText(moved, 0, 0, "AB", white);
+		CHECK(CountPixels(bitmap, white) == (4 + 2) * 2, "the text isn't clipped");
+		CHECK(bitmap->GetPixel(10, 6) == white && bitmap->GetPixel(17, 7) == white
+			&& bitmap->GetPixel(10, 5) == back, "the text doesn't follow the origin");
+	}
+
+	// The old methods, with either font, give the same as a plain canvas
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+	Bitmap* expected = new Bitmap(60, 20, 32);
+	Canvas expectedCanvas(expected);
+	for (const Font* each : fonts) {
+		bitmap->Clear(back);
+		expected->Clear(back);
+		each->DrawGlyph(bitmap, 1, 1, 'A', white);
+		each->DrawText(bitmap, 10, 2, "AB", white, 2);
+		each->DrawCentered(bitmap, 45, 3, "AB", white);
+		each->DrawGlyph(expectedCanvas, 1, 1, 'A', white);
+		each->DrawText(expectedCanvas, 10, 2, "AB", white, 2);
+		each->DrawCentered(expectedCanvas, 45, 3, "AB", white);
+		bool same = CountPixels(bitmap, white) > 0;
+		for (int y = 0; y < 20; y++)
+			for (int x = 0; x < 60; x++)
+				same = same && bitmap->GetPixel(x, y) == expected->GetPixel(x, y);
+		CHECK(same, "the old methods don't draw like the new ones");
+	}
+	expected->Release();
+#pragma GCC diagnostic pop
 
 	bitmap->Release();
 
@@ -140,8 +191,9 @@ main()
 	CHECK(art.TextWidth("xqg") == 6, "a missing character in the middle takes room");
 
 	Bitmap* indexed = new Bitmap(20, 10, 8);
+	Canvas indexedCanvas(indexed);
 	indexed->Clear(0);
-	art.DrawText(indexed, 1, 0, "xqg", 99);	// 99: not the font's business
+	art.DrawText(indexedCanvas, 1, 0, "xqg", 99);	// 99: not the font's business
 	CHECK(CountPixels(indexed, ArtFont::kInk) == 6 + 12, "the glyphs aren't all there");
 	CHECK(indexed->GetPixel(1, 2) == ArtFont::kInk && indexed->GetPixel(3, 3) == ArtFont::kInk,
 		"the small glyph isn't where its offset puts it");

@@ -1,7 +1,7 @@
 /*
  * Font.h
  *
- * What the library needs from a font to put text on a Bitmap, as an interface
+ * What the library needs from a font to put text on a Canvas, as an interface
  * (Font), so a game can draw with a font of its own: derive from it, say how
  * wide and tall the characters are and how to draw one, and the text
  * methods (TextWidth(), DrawText(), DrawCentered()) work with it. Where fonts
@@ -17,6 +17,7 @@
 #pragma once
 
 #include <jgame/Bitmap.h>
+#include <jgame/Canvas.h>
 
 #include <string>
 
@@ -43,16 +44,32 @@ public:
 	// the target's pixel format (what Bitmap::MapRGBColor() gives); a font with
 	// colours of its own, made from artwork, is free to ignore it. Draws nothing
 	// for a character the font doesn't have.
-	virtual void DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32 color,
-		int scale = 1) const = 0;
+	// Every font must have this one. (It is not pure virtual only for the fonts
+	// that still have the old one below instead, which this calls. A font with
+	// neither would go on for ever.)
+	virtual void DrawGlyph(Canvas& canvas, int x, int y, uint8 ch, uint32 color,
+		int scale = 1) const;
 
 	// The width of `text`: the advance of every character but the last, and
 	// the width of the last
 	virtual int TextWidth(const std::string& text, int scale = 1) const;
 	// The characters one after the other, the pen moving by their advance
-	virtual void DrawText(Bitmap* target, int x, int y, const std::string& text,
+	virtual void DrawText(Canvas& canvas, int x, int y, const std::string& text,
 		uint32 color, int scale = 1) const;
 	// Centred on `centreX`, with a dark drop shadow for legibility
+	void DrawCentered(Canvas& canvas, int centreX, int y, const std::string& text,
+		uint32 color, int scale = 1) const;
+
+	// The same on a whole Bitmap: the old ones, to be taken away. A font that has
+	// the old DrawGlyph() works with a Canvas too: its origin is followed, its
+	// clipping only by what the font draws with the blits and FillRect().
+	[[deprecated("use the one with a Canvas")]]
+	virtual void DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32 color,
+		int scale = 1) const;
+	[[deprecated("use the one with a Canvas")]]
+	virtual void DrawText(Bitmap* target, int x, int y, const std::string& text,
+		uint32 color, int scale = 1) const;
+	[[deprecated("use the one with a Canvas")]]
 	void DrawCentered(Bitmap* target, int centreX, int y, const std::string& text,
 		uint32 color, int scale = 1) const;
 
@@ -79,7 +96,8 @@ public:
 	virtual int Height() const override;
 	virtual int Advance(uint8 ch) const override;
 	virtual int GlyphWidth(uint8 ch) const override;
-	virtual void DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32 color,
+	using Font::DrawGlyph;
+	virtual void DrawGlyph(Canvas& canvas, int x, int y, uint8 ch, uint32 color,
 		int scale = 1) const override;
 };
 
