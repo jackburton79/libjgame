@@ -8,6 +8,9 @@
 
 using namespace jgame;
 
+// These are the old methods of Bitmap: CanvasTest has the ones of Canvas
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 int
 main()
 {

@@ -6,8 +6,12 @@
 
 #include <jgame/Bitmap.h>
 #include <jgame/GraphicsEngine.h>
+#include <jgame/Polygon.h>
 
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
+#include <vector>
 
 #include <SDL.h>
 
@@ -49,6 +53,147 @@ private:
 	SDL_Rect fPrevious;
 	SDL_Rect fVisible;
 };
+
+
+// Writes the pixels of the shapes, in the bitmap's coordinates, where the
+// clipping and the pattern let it. The surface is locked meanwhile.
+class Canvas::Painter {
+public:
+	Painter(const Canvas& canvas, uint32 color, const Pattern& pattern = Pattern())
+		:
+		fClip(canvas),
+		fSurface(canvas.fTarget->Surface()),
+		fColor(color),
+		fPattern(pattern),
+		fSolid(pattern.IsSolid())
+	{
+		fLocked = SDL_LockSurface(fSurface) == 0;
+	}
+
+	~Painter()
+	{
+		if (fLocked)
+			SDL_UnlockSurface(fSurface);
+	}
+
+	Painter(const Painter&) = delete;
+	Painter& operator=(const Painter&) = delete;
+
+	const SDL_Rect& Visible() const { return fClip.Visible(); }
+
+	// The pixels from `left` to `right`, both included
+	void Row(int left, int right, int y)
+	{
+		const SDL_Rect& visible = Visible();
+		if (!fLocked || y < visible.y || y >= visible.y + visible.h)
+			return;
+		left = std::max(left, visible.x);
+		right = std::min(right, visible.x + visible.w - 1);
+		const int bytesPerPixel = fSurface->format->BytesPerPixel;
+		uint8* pixel = reinterpret_cast<uint8*>(fSurface->pixels)
+			+ y * fSurface->pitch + left * bytesPerPixel;
+		for (int x = left; x <= right; x++, pixel += bytesPerPixel) {
+			if (fSolid || fPattern.IsSet(x, y))
+				_Put(pixel, bytesPerPixel);
+		}
+	}
+
+	void Pixel(int x, int y) { Row(x, x, y); }
+
+	void Line(int x1, int y1, int x2, int y2)
+	{
+		if (y1 == y2) {
+			Row(std::min(x1, x2), std::max(x1, x2), y1);
+			return;
+		}
+		const int stepX = x2 < x1 ? -1 : 1;
+		const int stepY = y2 < y1 ? -1 : 1;
+		const int deltaX = std::abs(x2 - x1);
+		const int deltaY = std::abs(y2 - y1);
+		if (deltaY < deltaX) {
+			int cycle = deltaX >> 1;
+			for (; x1 != x2; x1 += stepX) {
+				Pixel(x1, y1);
+				cycle += deltaY;
+				if (cycle > deltaX) {
+					cycle -= deltaX;
+					y1 += stepY;
+				}
+			}
+		} else {
+			int cycle = deltaY >> 1;
+			for (; y1 != y2; y1 += stepY) {
+				Pixel(x1, y1);
+				cycle += deltaX;
+				if (cycle > deltaY) {
+					cycle -= deltaY;
+					x1 += stepX;
+				}
+			}
+		}
+		Pixel(x2, y2);
+	}
+
+private:
+	void _Put(uint8* pixel, int bytesPerPixel) const
+	{
+		switch (bytesPerPixel) {
+			case 1:
+				*pixel = (uint8)fColor;
+				break;
+			case 2:
+			{
+				const uint16 color = (uint16)fColor;
+				std::memcpy(pixel, &color, sizeof(color));
+				break;
+			}
+			case 4:
+				std::memcpy(pixel, &fColor, sizeof(fColor));
+				break;
+			default:
+				// 24 bit: the three bytes that Bitmap::GetPixel() reads
+				if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
+					pixel[0] = (uint8)(fColor >> 16);
+					pixel[1] = (uint8)(fColor >> 8);
+					pixel[2] = (uint8)fColor;
+				} else {
+					pixel[0] = (uint8)fColor;
+					pixel[1] = (uint8)(fColor >> 8);
+					pixel[2] = (uint8)(fColor >> 16);
+				}
+				break;
+		}
+	}
+
+	ClipSetter fClip;
+	SDL_Surface* fSurface;
+	uint32 fColor;
+	Pattern fPattern;
+	bool fSolid;
+	bool fLocked;
+};
+
+
+// Calls draw(x, y) for each step of an eighth of a circle, centred on (0, 0)
+template <typename Draw>
+static void
+WalkCircle(int radius, Draw draw)
+{
+	// (signed: y goes below zero when the radius is 0)
+	int x = 0;
+	int y = radius;
+	int decision = 3 - 2 * y;
+	while (x <= y) {
+		draw(x, y);
+		if (decision < 0)
+			decision += 4 * x + 6;
+		else {
+			decision += 4 * (x - y) + 10;
+			y--;
+		}
+		x++;
+	}
+}
 
 
 Canvas::Canvas(Bitmap* target)
@@ -254,6 +399,195 @@ Canvas::BlitMasked(const Bitmap* source, const GFX::point& where,
 	mask->Unlock();
 
 	return success;
+}
+
+
+uint32
+Canvas::_MapColor(const GFX::Color& color) const
+{
+	return SDL_MapRGB(fTarget->Surface()->format, color.r, color.g, color.b);
+}
+
+
+void
+Canvas::StrokeLine(const GFX::point& from, const GFX::point& to, uint32 color)
+{
+	Painter(*this, color).Line(fOrigin.x + from.x, fOrigin.y + from.y,
+		fOrigin.x + to.x, fOrigin.y + to.y);
+}
+
+
+void
+Canvas::StrokeLine(const GFX::point& from, const GFX::point& to, const GFX::Color& color)
+{
+	StrokeLine(from, to, _MapColor(color));
+}
+
+
+void
+Canvas::StrokeRect(const GFX::rect& rect, uint32 color)
+{
+	if (rect.w == 0 || rect.h == 0)
+		return;
+	const int left = fOrigin.x + rect.x;
+	const int top = fOrigin.y + rect.y;
+	const int right = left + rect.w - 1;
+	const int bottom = top + rect.h - 1;
+	Painter painter(*this, color);
+	painter.Row(left, right, top);
+	painter.Row(left, right, bottom);
+	painter.Line(left, top, left, bottom);
+	painter.Line(right, top, right, bottom);
+}
+
+
+void
+Canvas::StrokeRect(const GFX::rect& rect, const GFX::Color& color)
+{
+	StrokeRect(rect, _MapColor(color));
+}
+
+
+void
+Canvas::FillRect(const GFX::rect& rect, uint32 color, const Pattern& pattern)
+{
+	SDL_Rect area = { fOrigin.x + rect.x, fOrigin.y + rect.y, rect.w, rect.h };
+	if (pattern.IsSolid()) {
+		ClipSetter clip(*this);
+		SDL_FillRect(fTarget->Surface(), &area, color);
+		return;
+	}
+
+	Painter painter(*this, color, pattern);
+	if (!SDL_IntersectRect(&area, &painter.Visible(), &area))
+		return;
+	for (int y = area.y; y < area.y + area.h; y++)
+		painter.Row(area.x, area.x + area.w - 1, y);
+}
+
+
+void
+Canvas::FillRect(const GFX::rect& rect, const GFX::Color& color,
+	const Pattern& pattern)
+{
+	FillRect(rect, _MapColor(color), pattern);
+}
+
+
+void
+Canvas::StrokeCircle(const GFX::point& center, uint16 radius, uint32 color)
+{
+	const int centerX = fOrigin.x + center.x;
+	const int centerY = fOrigin.y + center.y;
+	Painter painter(*this, color);
+	WalkCircle(radius, [&](int x, int y) {
+		painter.Pixel(centerX + x, centerY + y);
+		painter.Pixel(centerX + x, centerY - y);
+		painter.Pixel(centerX - x, centerY + y);
+		painter.Pixel(centerX - x, centerY - y);
+		painter.Pixel(centerX + y, centerY + x);
+		painter.Pixel(centerX + y, centerY - x);
+		painter.Pixel(centerX - y, centerY + x);
+		painter.Pixel(centerX - y, centerY - x);
+	});
+}
+
+
+void
+Canvas::StrokeCircle(const GFX::point& center, uint16 radius, const GFX::Color& color)
+{
+	StrokeCircle(center, radius, _MapColor(color));
+}
+
+
+void
+Canvas::FillCircle(const GFX::point& center, uint16 radius, uint32 color,
+	const Pattern& pattern)
+{
+	const int centerX = fOrigin.x + center.x;
+	const int centerY = fOrigin.y + center.y;
+	Painter painter(*this, color, pattern);
+	WalkCircle(radius, [&](int x, int y) {
+		painter.Row(centerX - x, centerX + x, centerY + y);
+		painter.Row(centerX - x, centerX + x, centerY - y);
+		painter.Row(centerX - y, centerX + y, centerY + x);
+		painter.Row(centerX - y, centerX + y, centerY - x);
+	});
+}
+
+
+void
+Canvas::FillCircle(const GFX::point& center, uint16 radius, const GFX::Color& color,
+	const Pattern& pattern)
+{
+	FillCircle(center, radius, _MapColor(color), pattern);
+}
+
+
+void
+Canvas::StrokePolygon(const Polygon& polygon, uint32 color)
+{
+	const int32 numPoints = polygon.CountPoints();
+	if (numPoints <= 2)
+		return;
+
+	Painter painter(*this, color);
+	for (int32 p = 0; p < numPoints; p++) {
+		const GFX::point a = polygon.PointAt(p);
+		const GFX::point b = polygon.PointAt((p + 1) % numPoints);
+		painter.Line(fOrigin.x + a.x, fOrigin.y + a.y,
+			fOrigin.x + b.x, fOrigin.y + b.y);
+	}
+}
+
+
+void
+Canvas::StrokePolygon(const Polygon& polygon, const GFX::Color& color)
+{
+	StrokePolygon(polygon, _MapColor(color));
+}
+
+
+void
+Canvas::FillPolygon(const Polygon& polygon, uint32 color, const Pattern& pattern)
+{
+	const int32 numPoints = polygon.CountPoints();
+	if (numPoints <= 2)
+		return;
+
+	Painter painter(*this, color, pattern);
+	const SDL_Rect& visible = painter.Visible();
+	// (in the polygon's coordinates)
+	const GFX::rect frame = polygon.Frame();
+	const int top = std::max<int>(frame.y, visible.y - fOrigin.y);
+	const int bottom = std::min<int>(frame.y + frame.h,
+		visible.y + visible.h - fOrigin.y);
+
+	std::vector<int32> nodes;
+	nodes.reserve(numPoints);
+	for (int y = top; y < bottom; y++) {
+		nodes.clear();
+		for (int32 p = 0; p < numPoints; p++) {
+			const GFX::point a = polygon.PointAt(p);
+			const GFX::point b = polygon.PointAt((p + 1) % numPoints);
+			if ((a.y < y && b.y >= y) || (a.y >= y && b.y < y)) {
+				nodes.push_back(a.x
+					+ (int32)(((int64)(y - a.y) * (b.x - a.x)) / (b.y - a.y)));
+			}
+		}
+
+		std::sort(nodes.begin(), nodes.end());
+		for (size_t i = 0; i + 1 < nodes.size(); i += 2)
+			painter.Row(fOrigin.x + nodes[i], fOrigin.x + nodes[i + 1], fOrigin.y + y);
+	}
+}
+
+
+void
+Canvas::FillPolygon(const Polygon& polygon, const GFX::Color& color,
+	const Pattern& pattern)
+{
+	FillPolygon(polygon, _MapColor(color), pattern);
 }
 
 } // namespace jgame

@@ -21,17 +21,25 @@
  * only if the palettes are the same: otherwise each one becomes the nearest
  * colour in the palette of the target.
  *
- * The methods return false if the drawing failed. Drawing nothing, because it
+ * A colour is a GFX::Color (its alpha doesn't count), or a number in the
+ * bitmap's format: what Bitmap::MapRGBColor() gives, or in an 8 bit bitmap the
+ * index in the palette.
+ *
+ * Filled or stroked, the same rect or circle covers the same area.
+ *
+ * The blits return false if the drawing failed. Drawing nothing, because it
  * is all out of the clipping, is not a failure.
  */
 #pragma once
 
 #include <jgame/GraphicsDefs.h>
+#include <jgame/Pattern.h>
 #include <jgame/SupportDefs.h>
 
 namespace jgame {
 
 class Bitmap;
+class Polygon;
 
 class Canvas {
 public:
@@ -75,8 +83,42 @@ public:
 	bool BlitMasked(const Bitmap* source, const GFX::point& where,
 		const Bitmap* mask, const GFX::point& maskOrigin);
 
+	// Both ends are drawn
+	void StrokeLine(const GFX::point& from, const GFX::point& to, uint32 color);
+	void StrokeLine(const GFX::point& from, const GFX::point& to,
+		const GFX::Color& color);
+
+	// The outline is inside the rect: its outermost pixels
+	void StrokeRect(const GFX::rect& rect, uint32 color);
+	void StrokeRect(const GFX::rect& rect, const GFX::Color& color);
+	void FillRect(const GFX::rect& rect, uint32 color,
+		const Pattern& pattern = Pattern());
+	void FillRect(const GFX::rect& rect, const GFX::Color& color,
+		const Pattern& pattern = Pattern());
+
+	// `radius` pixels on each side of the centre: 0 is a dot
+	void StrokeCircle(const GFX::point& center, uint16 radius, uint32 color);
+	void StrokeCircle(const GFX::point& center, uint16 radius,
+		const GFX::Color& color);
+	void FillCircle(const GFX::point& center, uint16 radius, uint32 color,
+		const Pattern& pattern = Pattern());
+	void FillCircle(const GFX::point& center, uint16 radius,
+		const GFX::Color& color, const Pattern& pattern = Pattern());
+
+	// Polygons of less than three points are not drawn. FillPolygon() paints the
+	// inside, without the top and the bottom row of the outline.
+	void StrokePolygon(const Polygon& polygon, uint32 color);
+	void StrokePolygon(const Polygon& polygon, const GFX::Color& color);
+	void FillPolygon(const Polygon& polygon, uint32 color,
+		const Pattern& pattern = Pattern());
+	void FillPolygon(const Polygon& polygon, const GFX::Color& color,
+		const Pattern& pattern = Pattern());
+
 private:
 	class ClipSetter;
+	class Painter;
+
+	uint32 _MapColor(const GFX::Color& color) const;
 
 	Bitmap* fTarget;
 	GFX::point fOrigin;

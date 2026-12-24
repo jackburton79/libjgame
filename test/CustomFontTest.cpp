@@ -2,6 +2,7 @@
 // that gives it out, used through the interface like the built-in one. Also
 // a font like one made from artwork (glyph offsets, colours of its own, missing
 // characters, an 8 bit target), which is the other kind of font a game has.
+#include <jgame/Canvas.h>
 #include <jgame/Bitmap.h>
 #include <jgame/Font.h>
 #include <jgame/FontLoader.h>
@@ -32,7 +33,7 @@ public:
 		int scale) const override
 	{
 		if (ch != ' ')
-			target->FillRect(GFX::rect(x, y, 4 * scale, 4 * scale), color);
+			Canvas(target).FillRect(GFX::rect(x, y, 4 * scale, 4 * scale), color);
 	}
 };
 
@@ -52,9 +53,9 @@ public:
 		int scale) const override
 	{
 		if (ch == 'x')		// small: sits on the baseline, 2 down
-			target->FillRect(GFX::rect(x, y + 2 * scale, 3 * scale, 2 * scale), kInk);
+			Canvas(target).FillRect(GFX::rect(x, y + 2 * scale, 3 * scale, 2 * scale), kInk);
 		else if (ch == 'g')	// tall, with a tail: 1 down
-			target->FillRect(GFX::rect(x, y + 1 * scale, 3 * scale, 4 * scale), kInk);
+			Canvas(target).FillRect(GFX::rect(x, y + 1 * scale, 3 * scale, 4 * scale), kInk);
 	}
 };
 

@@ -1,14 +1,16 @@
-// Canvas: where the blits end up with an origin and a clipping, and what is
-// transparent.
+// Canvas: where the blits and the shapes end up with an origin and a clipping,
+// what is transparent, and the patterns.
 #include <jgame/Bitmap.h>
 #include <jgame/Canvas.h>
 #include <jgame/GraphicsEngine.h>
+#include <jgame/Polygon.h>
 
 #include <SDL.h>
 
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 
 using namespace jgame;
 
@@ -118,7 +120,7 @@ TestOriginAndClip()
 		CHECK(drawn().Is(4, 4, 9, 9), "BlitScaled() with a clipping");
 
 		// The clipping is the canvas', not the bitmap's
-		target->FillRect(GFX::rect(0, 0, 16, 16), 0xFFFFFF);
+		Canvas(target).FillRect(GFX::rect(0, 0, 16, 16), 0xFFFFFF);
 		CHECK(drawn().Is(0, 0, 16, 16), "the clipping stayed on the bitmap");
 		Canvas other(target);
 		other.SetClipping(GFX::rect(0, 0, 1, 1));
@@ -306,11 +308,171 @@ TestEngineClipping()
 		canvas.Blit(sprite, GFX::point(0, 0));
 		CHECK(Drawn(screen).Is(4, 4, 6, 6), "the two clippings together");
 	}
-	screen->FillRect(GFX::rect(0, 0, kSize, kSize), 0xFFFFFF);
+	Canvas(screen).FillRect(GFX::rect(0, 0, kSize, kSize), 0xFFFFFF);
 	CHECK(Drawn(screen).Is(4, 4, 12, 12), "the canvas changed the engine's clipping");
 
 	sprite->Release();
 	GraphicsEngine::Destroy();
+}
+
+
+static Polygon
+NewPolygon()
+{
+	Polygon polygon;
+	polygon.AddPoint(1, 2);
+	polygon.AddPoint(13, 1);
+	polygon.AddPoint(9, 14);
+	polygon.AddPoint(6, 5);
+	return polygon;
+}
+
+
+static void
+TestShapes(int depth)
+{
+	Bitmap* target = NewBitmap(kSize, kSize, depth);
+	const uint32 white = target->MapRGBColor(255, 255, 255);
+	Canvas canvas(target);
+	auto drawn = [&]() {
+		const Drawn result(target);
+		target->Clear(target->MapRGBColor(0, 0, 0));
+		return result;
+	};
+
+	canvas.FillRect(GFX::rect(2, 3, 5, 4), white);
+	CHECK(drawn().Is(2, 3, 7, 7), "%d bit: FillRect()", depth);
+	canvas.StrokeRect(GFX::rect(2, 3, 5, 4), white);
+	CHECK(target->GetPixel(3, 4) == 0, "%d bit: StrokeRect() filled the rect", depth);
+	Drawn outline = drawn();
+	CHECK(outline.left == 2 && outline.top == 3 && outline.right == 7 && outline.bottom == 7
+		&& outline.count == 14, "%d bit: StrokeRect() is not as big as FillRect()", depth);
+	canvas.StrokeRect(GFX::rect(2, 3, 1, 1), white);
+	CHECK(drawn().Is(2, 3, 3, 4), "%d bit: StrokeRect() of a pixel", depth);
+	canvas.StrokeRect(GFX::rect(2, 3, 0, 4), white);
+	CHECK(drawn().count == 0, "%d bit: StrokeRect() of an empty rect", depth);
+
+	canvas.StrokeLine(GFX::point(12, 4), GFX::point(3, 4), white);
+	CHECK(drawn().Is(3, 4, 13, 5), "%d bit: StrokeLine() misses an end", depth);
+	canvas.StrokeLine(GFX::point(3, 9), GFX::point(3, 2), white);
+	CHECK(drawn().Is(3, 2, 4, 10), "%d bit: StrokeLine() upright", depth);
+	canvas.StrokeLine(GFX::point(1, 1), GFX::point(8, 8), white);
+	CHECK(target->GetPixel(5, 5) == white && drawn().count == 8, "%d bit: a diagonal", depth);
+
+	// The same colour, said in the two ways
+	canvas.FillRect(GFX::rect(0, 0, 1, 1), GFX::Color(255, 255, 255));
+	CHECK(target->GetPixel(0, 0) == white, "%d bit: a GFX::Color", depth);
+	drawn();
+
+	// A circle fills up to its own outline
+	for (int radius = 0; radius < 8; radius++) {
+		canvas.FillCircle(GFX::point(7, 7), radius, white);
+		const int filled = Drawn(target).count;
+		canvas.StrokeCircle(GFX::point(7, 7), radius, white);
+		const Drawn both = drawn();
+		CHECK(both.count == filled && both.left == 7 - radius && both.right == 8 + radius
+			&& both.top == 7 - radius && both.bottom == 8 + radius,
+			"%d bit: the circle of radius %d", depth, radius);
+	}
+	target->Release();
+}
+
+
+// Every shape, moved by the origin and cut by the clipping, is what the whole
+// one is there, and nothing is drawn elsewhere
+static void
+TestShapesOriginAndClip()
+{
+	const uint32 ink = 0x123456;
+	const Pattern half = Pattern::Dither(8);
+	const Polygon polygon = NewPolygon();
+	const struct {
+		const char* name;
+		std::function<void(Canvas&)> draw;
+	} shapes[] = {
+		{ "StrokeLine()", [&](Canvas& c) { c.StrokeLine(GFX::point(1, 3), GFX::point(14, 9), ink); } },
+		{ "StrokeRect()", [&](Canvas& c) { c.StrokeRect(GFX::rect(1, 2, 12, 11), ink); } },
+		{ "FillRect()", [&](Canvas& c) { c.FillRect(GFX::rect(1, 2, 12, 11), ink); } },
+		{ "FillRect(), pattern", [&](Canvas& c) { c.FillRect(GFX::rect(1, 2, 12, 11), ink, half); } },
+		{ "StrokeCircle()", [&](Canvas& c) { c.StrokeCircle(GFX::point(7, 7), 6, ink); } },
+		{ "FillCircle()", [&](Canvas& c) { c.FillCircle(GFX::point(7, 7), 6, ink); } },
+		{ "FillCircle(), pattern", [&](Canvas& c) { c.FillCircle(GFX::point(7, 7), 6, ink, half); } },
+		{ "StrokePolygon()", [&](Canvas& c) { c.StrokePolygon(polygon, ink); } },
+		{ "FillPolygon()", [&](Canvas& c) { c.FillPolygon(polygon, ink); } },
+		{ "FillPolygon(), pattern", [&](Canvas& c) { c.FillPolygon(polygon, ink, half); } },
+	};
+	Bitmap* whole = NewBitmap(kSize, kSize, 32);
+	Bitmap* moved = NewBitmap(kSize, kSize, 32);
+	for (const auto& shape : shapes) {
+		whole->Clear(0);
+		Canvas wholeCanvas(whole);
+		shape.draw(wholeCanvas);
+		CHECK(Drawn(whole).count > 0, "%s drew nothing", shape.name);
+
+		// (by even numbers, for the pattern stays with the bitmap)
+		for (int offset = -20; offset <= 20; offset += 2) {
+			moved->Clear(0);
+			Canvas canvas(moved);
+			const GFX::rect clip(3, 4, 9, 7);
+			canvas.SetClipping(clip);
+			canvas.SetOrigin(GFX::point(offset, -offset));
+			shape.draw(canvas);
+			bool same = true;
+			for (int y = 0; y < kSize; y++) {
+				for (int x = 0; x < kSize; x++) {
+					const int fromX = x - offset, fromY = y + offset;
+					const bool inside = x >= 3 && x < 12 && y >= 4 && y < 11
+						&& fromX >= 0 && fromX < kSize && fromY >= 0 && fromY < kSize;
+					same = same && moved->GetPixel(x, y)
+						== (inside ? whole->GetPixel(fromX, fromY) : 0);
+				}
+			}
+			CHECK(same, "%s with the origin at %d,%d and a clipping", shape.name, offset, -offset);
+		}
+	}
+
+	// Coordinates that don't fit in 16 bits together
+	moved->Clear(0);
+	Canvas canvas(moved);
+	canvas.SetOrigin(GFX::point(32767, 32767));
+	for (const auto& shape : shapes)
+		shape.draw(canvas);
+	canvas.FillRect(GFX::rect(32767, 32767, 20, 20), ink, half);
+	CHECK(Drawn(moved).count == 0, "the coordinates of the shapes went around");
+
+	whole->Release();
+	moved->Release();
+}
+
+
+static void
+TestPattern()
+{
+	CHECK(Pattern().IsSolid() && Pattern::Dither(Pattern::kDitherLevels).IsSolid(),
+		"a solid pattern");
+	CHECK(!Pattern::Dither(15).IsSolid(), "15 pixels out of 16 are not all");
+	bool grows = true;
+	for (int level = 0; level <= Pattern::kDitherLevels; level++) {
+		const Pattern pattern = Pattern::Dither(level);
+		int count = 0;
+		for (int y = 0; y < 8; y++) {
+			for (int x = 0; x < 8; x++) {
+				count += pattern.IsSet(x, y) ? 1 : 0;
+				grows = grows && (pattern.IsSet(x, y) || !Pattern::Dither(level - 1).IsSet(x, y));
+			}
+		}
+		CHECK(count == level * 4, "level %d has %d pixels of 64", level, count);
+	}
+	CHECK(grows, "a higher level lost pixels of a lower one");
+
+	// The highest bit is on the left, the first row at the top; it goes on
+	// every 8 pixels
+	const uint8 rows[8] = { 0x80, 0, 0, 0x01, 0, 0, 0, 0 };
+	Bitmap* target = NewBitmap(kSize, kSize, 32);
+	Canvas(target).FillRect(GFX::rect(0, 0, kSize, kSize), 1, Pattern(rows));
+	CHECK(Drawn(target).count == 8 && target->GetPixel(0, 0) == 1 && target->GetPixel(8, 8) == 1
+		&& target->GetPixel(7, 3) == 1 && target->GetPixel(15, 11) == 1, "a pattern of one's own");
+	target->Release();
 }
 
 
@@ -322,12 +484,15 @@ main()
 	TestOriginAndClip();
 	const int depths[] = { 8, 16, 24, 32 };
 	for (int depth : depths) {
+		TestShapes(depth);
 		for (int targetDepth : depths)
 			TestScaled(depth, targetDepth);
 	}
 	TestScaledClip();
 	TestIndexed();
 	TestMasked();
+	TestShapesOriginAndClip();
+	TestPattern();
 	TestEngineClipping();
 
 	if (sFailures == 0)

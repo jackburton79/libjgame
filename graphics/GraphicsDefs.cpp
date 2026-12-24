@@ -8,6 +8,7 @@
 #include <jgame/GraphicsDefs.h>
 
 #include <jgame/Bitmap.h>
+#include <jgame/Canvas.h>
 
 #include <algorithm>
 #include <cmath>
@@ -332,7 +333,7 @@ static void
 FillBlock(Bitmap* bitmap, uint16 x, uint16 y, uint32 color)
 {
 	GFX::rect rect(x, y, 8, 8);
-	bitmap->FillRect(rect, color);
+	Canvas(bitmap).FillRect(rect, color);
 }
 
 

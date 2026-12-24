@@ -1,5 +1,7 @@
 #include <jgame/Font.h>
 
+#include <jgame/Canvas.h>
+
 #include <cctype>
 #include <cstring>
 
@@ -194,10 +196,11 @@ BuiltinFont::DrawGlyph(Bitmap* target, int x, int y, uint8 ch, uint32 color,
 	const Glyph* g = Find((char)ch);
 	if (g == nullptr)
 		return;
+	Canvas canvas(target);
 	for (int row = 0; row < kGlyphH; row++) {
 		for (int col = 0; col < kGlyphW; col++) {
 			if (g->rows[row][col] == '1')
-				target->FillRect(GFX::rect(x + col * scale, y + row * scale,
+				canvas.FillRect(GFX::rect(x + col * scale, y + row * scale,
 					scale, scale), color);
 		}
 	}

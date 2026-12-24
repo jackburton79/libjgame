@@ -5,6 +5,7 @@
 #include <jgame/TouchControls.h>
 
 #include <jgame/Bitmap.h>
+#include <jgame/Canvas.h>
 #include <jgame/Font.h>
 #include <jgame/GraphicsEngine.h>
 #include <jgame/Platform.h>
@@ -209,15 +210,6 @@ ReleaseAll()
 }
 
 
-void
-FillCircleDithered(Bitmap* target, int cx, int cy, int radius, uint32 color, uint8 level)
-{
-	for (int dy = -radius; dy <= radius; dy++) {
-		const int half = (int)std::sqrt((float)(radius * radius - dy * dy));
-		target->FillRectDithered(GFX::rect(cx - half, cy + dy, 2 * half + 1, 1), color, level);
-	}
-}
-
 } // namespace
 
 
@@ -350,11 +342,13 @@ TouchControls::Draw(Bitmap* target)
 	bool held[Keyboard::KEY_COUNT];
 	HeldKeys(held);
 
+	Canvas canvas(target);
 	if (sHasStick) {
 		Finger* finger;
 		if (StickFinger(&finger)) {
-			FillCircleDithered(target, (int)sStickX, (int)sStickY, sStickRadius, dark, 6);
-			target->StrokeCircle((int16)sStickX, (int16)sStickY, sStickRadius, grey);
+			const GFX::point centre((int16)sStickX, (int16)sStickY);
+			canvas.FillCircle(centre, sStickRadius, dark, Pattern::Dither(6));
+			canvas.StrokeCircle(centre, sStickRadius, grey);
 			// The knob, where the finger is (no further than the edge)
 			float dx = finger->x - sStickX, dy = finger->y - sStickY;
 			const float length = std::hypot(dx, dy);
@@ -363,14 +357,15 @@ TouchControls::Draw(Bitmap* target)
 				dy = dy * sStickRadius / length;
 			}
 			const int knob = std::max(2, sStickRadius / 2);
-			FillCircleDithered(target, (int)(sStickX + dx), (int)(sStickY + dy), knob, white, 8);
-			target->StrokeCircle((int16)(sStickX + dx), (int16)(sStickY + dy), knob, white);
+			const GFX::point knobCentre((int16)(sStickX + dx), (int16)(sStickY + dy));
+			canvas.FillCircle(knobCentre, knob, white, Pattern::Dither(8));
+			canvas.StrokeCircle(knobCentre, knob, white);
 		} else {
 			// Where to put the thumb: a faint ring in the lower part of the area
 			const int x = sStickArea.x + std::min<int>(sStickArea.w / 2, sStickRadius * 2);
 			const int y = sStickArea.y + sStickArea.h - std::min<int>(sStickArea.h / 2, sStickRadius * 2);
-			FillCircleDithered(target, x, y, sStickRadius, dark, 4);
-			target->StrokeCircle(x, y, sStickRadius, grey);
+			canvas.FillCircle(GFX::point(x, y), sStickRadius, dark, Pattern::Dither(4));
+			canvas.StrokeCircle(GFX::point(x, y), sStickRadius, grey);
 		}
 	}
 
@@ -378,8 +373,9 @@ TouchControls::Draw(Bitmap* target)
 		bool down = false;
 		for (Keyboard::Key key : button.keys)
 			down = down || (key > Keyboard::KEY_NONE && key < Keyboard::KEY_COUNT && held[key]);
-		FillCircleDithered(target, button.x, button.y, button.radius, down ? white : dark, down ? 8 : 6);
-		target->StrokeCircle(button.x, button.y, button.radius, down ? white : grey);
+		const GFX::point centre(button.x, button.y);
+		canvas.FillCircle(centre, button.radius, down ? white : dark, Pattern::Dither(down ? 8 : 6));
+		canvas.StrokeCircle(centre, button.radius, down ? white : grey);
 		if (!button.label.empty()) {
 			const Font& font = Font::Builtin();
 			// As big as it fits in the button

@@ -54,13 +54,22 @@ public:
 
 	// Drawing
 	void PutPixel(int32 x, int32 y, const uint32 color);
+	// The rest are the old methods, to be taken away: Canvas has the same ones,
+	// that follow its origin and its clipping. (There, StrokeRect() and
+	// FillCircle() are not as big as these: the first is a pixel smaller, as big
+	// as FillRect(), and the second goes a pixel further, up to StrokeCircle())
+	[[deprecated("use Canvas::StrokeLine()")]]
 	void StrokeLine(int32 xStart, int32 yStart,
 			int32 xEnd, int32 yEnd, const uint32 color);
+	[[deprecated("use Canvas::StrokeRect()")]]
 	void StrokeRect(const GFX::rect& rect, const uint32 color);
+	[[deprecated("use Canvas::StrokePolygon()")]]
 	void StrokePolygon(const Polygon& polygon, const uint32 color);
+	[[deprecated("use Canvas::StrokePolygon()")]]
 	void StrokePolygon(const Polygon& polygon, const uint32 color,
 				int32 xOffset, int32 yOffset);
 
+	[[deprecated("use Canvas::FillRect()")]]
 	void FillRect(const GFX::rect& rect, const uint32 color);
 	// Paints only some of the rect's pixels, in a regular pattern (an ordered
 	// dither): `level` of every kDitherLevels, so 0 paints nothing, half of
@@ -68,13 +77,18 @@ public:
 	// darkens or tints what is there without blending. The pattern follows
 	// the bitmap, not the rect, so rects next to each other fit together.
 	static const uint8 kDitherLevels = 16;
+	[[deprecated("use Canvas::FillRect() with a Pattern")]]
 	void FillRectDithered(const GFX::rect& rect, const uint32 color, uint8 level);
+	[[deprecated("use Canvas::FillPolygon()")]]
 	void FillPolygon(const Polygon& polygon, const uint32 color);
+	[[deprecated("use Canvas::FillPolygon()")]]
 	void FillPolygon(const Polygon& polygon, const uint32 color,
 					int32 xOffset, int32 yOffset);
 
+	[[deprecated("use Canvas::StrokeCircle()")]]
 	void StrokeCircle(const int16& centerX, const int16& centerY,
 					const uint32 radius, const uint32 color);
+	[[deprecated("use Canvas::FillCircle()")]]
 	void FillCircle(const int16& centerX, const int16& centerY,
 					const uint32 radius, const uint32 color);
 
