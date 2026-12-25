@@ -2,6 +2,8 @@
 #include <jgame/Keyboard.h>
 #include <jgame/Timer.h>
 
+#include "../support/SDLCompat.h"
+
 #include <SDL.h>
 
 #include <cstdio>
@@ -55,18 +57,22 @@ main()
 	CHECK(Keyboard::WasKeyPressed(Keyboard::KEY_W, true)
 		&& Keyboard::WasKeyPressed(Keyboard::KEY_SPACE, true), "auto-repeat when asked for");
 
-	// The text typed, all of it
-	SDL_Event text;
-	SDL_zero(text);
-	text.type = SDL_TEXTINPUT;
-	SDL_strlcpy(text.text.text, "per", sizeof(text.text.text));
-	SDL_PushEvent(&text);
-	SDL_strlcpy(text.text.text, "\xC3\xB2", sizeof(text.text.text));
-	SDL_PushEvent(&text);
-	Events::Pump();
-	CHECK(Keyboard::TypedText() == "per\xC3\xB2", "the text typed");
-	Events::Pump();
-	CHECK(Keyboard::TypedText().empty(), "the text is reported once");
+	// The text typed, all of it. (sdl2-compat crashes if a program pushes it)
+	if (IsSDL2Compat())
+		std::printf("SKIP: this SDL can't carry the text typed\n");
+	else {
+		SDL_Event text;
+		SDL_zero(text);
+		text.type = SDL_TEXTINPUT;
+		SDL_strlcpy(text.text.text, "per", sizeof(text.text.text));
+		SDL_PushEvent(&text);
+		SDL_strlcpy(text.text.text, "\xC3\xB2", sizeof(text.text.text));
+		SDL_PushEvent(&text);
+		Events::Pump();
+		CHECK(Keyboard::TypedText() == "per\xC3\xB2", "the text typed");
+		Events::Pump();
+		CHECK(Keyboard::TypedText().empty(), "the text is reported once");
+	}
 
 	// The edge lasts one pump only
 	Events::Pump();

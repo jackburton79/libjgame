@@ -17,6 +17,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include "../support/SDLCompat.h"
+
 #include "SDL.h"
 
 // The deprecated methods use each other
@@ -127,7 +129,9 @@ Bitmap::GetColorKey(uint32& colorKey) const
 void
 Bitmap::SetColorKey(uint32 key)
 {
-	SDL_SetColorKey(fSurface, SDL_TRUE | SDL_RLEACCEL, key);
+	// RLE makes the blits quicker, but not with sdl2-compat: there they are slower,
+	// and from 8 bit to 8 bit nothing is drawn
+	SDL_SetColorKey(fSurface, IsSDL2Compat() ? SDL_TRUE : SDL_TRUE | SDL_RLEACCEL, key);
 }
 
 

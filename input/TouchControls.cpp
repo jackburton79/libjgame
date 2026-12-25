@@ -10,6 +10,8 @@
 #include <jgame/GraphicsEngine.h>
 #include <jgame/Platform.h>
 
+#include "../support/SDLCompat.h"
+
 #include <SDL.h>
 
 #include <algorithm>
@@ -101,7 +103,8 @@ ButtonAt(float x, float y)
 
 // Where the finger is on the screen. SDL gives it as a fraction of the window; but where the window has a
 // renderer (GraphicsEngine's), SDL has already made it a fraction of the screen the renderer shows in it,
-// however that is scaled and centred (a finger out of it, on a band at the side, is on its edge)
+// however that is scaled and centred (a finger out of it, on a band at the side, is on its edge).
+// sdl2-compat doesn't: it is done here
 void
 ToScreen(float x, float y, float& screenX, float& screenY)
 {
@@ -110,6 +113,15 @@ ToScreen(float x, float y, float& screenX, float& screenY)
 	if (gfx != nullptr && gfx->Renderer() != nullptr && gfx->ScreenBitmap() != nullptr) {
 		screenW = gfx->ScreenBitmap()->Width();
 		screenH = gfx->ScreenBitmap()->Height();
+		if (IsSDL2Compat()) {
+			int windowW, windowH;
+			SDL_GetWindowSize(gfx->Window(), &windowW, &windowH);
+			SDL_RenderWindowToLogical(gfx->Renderer(), (int)(x * windowW),
+				(int)(y * windowH), &screenX, &screenY);
+			screenX = std::clamp<float>(screenX, 0, screenW);
+			screenY = std::clamp<float>(screenY, 0, screenH);
+			return;
+		}
 	}
 	screenX = x * screenW;
 	screenY = y * screenH;

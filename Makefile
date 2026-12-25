@@ -62,13 +62,14 @@ TESTS := $(patsubst $(TESTDIR)/%.cpp,$(TESTBINDIR)/%,$(TEST_SRCS))
 
 tests: $(TESTS)
 
-# Runs every test, with no screen and no sound card, and stops at the first one
-# that fails
+# Runs every test, with no screen and no sound card, and fails if one of them does
 test: tests
-	@for t in $(TESTS); do \
+	@failed=""; \
+	for t in $(TESTS); do \
 		echo "== $$t"; \
-		SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy $$t || exit 1; \
-	done
+		SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy $$t || failed="$$failed $$t"; \
+	done; \
+	if [ -n "$$failed" ]; then echo "FAILED:$$failed"; exit 1; fi
 
 $(TESTBINDIR)/%: $(TESTDIR)/%.cpp $(OUTDIR)/$(GAMELIB)
 	mkdir -p $(@D)
