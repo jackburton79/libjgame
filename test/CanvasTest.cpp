@@ -52,7 +52,8 @@ struct Drawn {
 	{
 		for (int y = 0; y < bitmap->Height(); y++) {
 			for (int x = 0; x < bitmap->Width(); x++) {
-				if (bitmap->GetPixel(x, y) == 0)
+				// (with 32 bits the highest byte is not a colour: SDL 3 sets it)
+				if ((bitmap->GetPixel(x, y) & 0xffffff) == 0)
 					continue;
 				left = std::min(left, x);
 				top = std::min(top, y);
@@ -157,6 +158,25 @@ TestOriginAndClip()
 	CHECK(target->RefCount() == 1, "the canvas didn't give the bitmap back");
 	sprite->Release();
 	target->Release();
+}
+
+
+// SDL 3 gets the colours wrong from a bitmap with a colour key and more than 8
+// bits to an 8 bit one: whether this SDL does
+static bool
+KeyToIndexedWorks()
+{
+	SDL_Surface* source = SDL_CreateRGBSurface(0, 1, 1, 32, 0, 0, 0, 0);
+	SDL_Surface* target = SDL_CreateRGBSurface(0, 1, 1, 8, 0, 0, 0, 0);
+	const SDL_Color colors[] = { { 0, 0, 0, 255 }, { 255, 255, 255, 255 } };
+	SDL_SetPaletteColors(target->format->palette, colors, 0, 2);
+	SDL_FillRect(source, nullptr, 0xffffff);
+	SDL_SetColorKey(source, SDL_TRUE, 0);
+	SDL_BlitSurface(source, nullptr, target, nullptr);
+	const bool works = *static_cast<uint8*>(target->pixels) != 0;
+	SDL_FreeSurface(source);
+	SDL_FreeSurface(target);
+	return works;
 }
 
 
@@ -590,12 +610,16 @@ main()
 
 	TestOriginAndClip();
 	const int depths[] = { 8, 16, 24, 32 };
+	const bool keyToIndexed = KeyToIndexedWorks();
+	if (!keyToIndexed)
+		std::printf("SKIP: this SDL can't blit a colour key to 8 bits\n");
 	for (int depth : depths) {
 		TestShapes(depth);
 		TestColorKey(depth);
 		TestAlpha(depth);
 		for (int targetDepth : depths)
-			TestScaled(depth, targetDepth);
+			if (keyToIndexed || depth == 8 || targetDepth != 8)
+				TestScaled(depth, targetDepth);
 	}
 	TestScaledClip();
 	TestIndexed();
