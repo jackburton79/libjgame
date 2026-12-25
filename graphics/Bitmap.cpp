@@ -125,18 +125,43 @@ Bitmap::GetColorKey(uint32& colorKey) const
 
 
 void
-Bitmap::SetColorKey(uint32 index, bool on)
+Bitmap::SetColorKey(uint32 key)
 {
-	SDL_SetColorKey(fSurface, on ? SDL_TRUE|SDL_RLEACCEL : 0, index);
+	SDL_SetColorKey(fSurface, SDL_TRUE | SDL_RLEACCEL, key);
+}
+
+
+void
+Bitmap::SetColorKey(const GFX::Color& color)
+{
+	SetColorKey(MapRGBColor(color.r, color.g, color.b));
+}
+
+
+void
+Bitmap::ClearColorKey()
+{
+	SDL_SetColorKey(fSurface, SDL_FALSE, 0);
+}
+
+
+void
+Bitmap::SetColorKey(uint32 key, bool on)
+{
+	if (on)
+		SetColorKey(key);
+	else
+		ClearColorKey();
 }
 
 
 void
 Bitmap::SetColorKey(uint8 r, uint8 g, uint8 b, bool on)
 {
-	SDL_SetColorKey(fSurface,
-			on ? SDL_TRUE|SDL_RLEACCEL : 0,
-			SDL_MapRGB(fSurface->format, r, g, b));
+	if (on)
+		SetColorKey(GFX::Color(r, g, b));
+	else
+		ClearColorKey();
 }
 
 

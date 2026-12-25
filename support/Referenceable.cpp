@@ -120,14 +120,4 @@ AutoDeletingReferenceable::LastReferenceReleased()
 	delete this;
 }
 
-
-void
-ReleaseAndNil(Referenceable*& ref)
-{
-	if (ref != NULL) {
-		ref->Release();
-		ref = NULL;
-	}
-}
-
 } // namespace jgame

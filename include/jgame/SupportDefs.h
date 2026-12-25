@@ -28,6 +28,14 @@ typedef signed char sint8;
 typedef std::vector<std::string> StringList;
 typedef std::vector<std::string>::iterator StringListIterator;
 
-extern void check_types_size();
+// The file formats are read straight into these types
+static_assert(sizeof(int8) == 1 && sizeof(uint8) == 1 && sizeof(sint8) == 1
+	&& sizeof(int16) == 2 && sizeof(uint16) == 2 && sizeof(sint16) == 2
+	&& sizeof(int32) == 4 && sizeof(uint32) == 4 && sizeof(sint32) == 4
+	&& sizeof(int64) == 8 && sizeof(uint64) == 8,
+	"the integer types don't have the size their name says");
+
+[[deprecated("not needed: the sizes are checked by the compiler")]]
+inline void check_types_size() {}
 
 } // namespace jgame
