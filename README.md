@@ -19,7 +19,10 @@ It runs on Linux, macOS and Android.
 | `streams/`  | `FileStream`, `MemoryStream`, `StringStream`, `EncryptedStream` |
 | `support/`  | `Path`, `Platform`, `Log`, `Rng`, zlib decompression, reference counting |
 
-Each class is described in its header, in `include/jgame/`.
+How to use them: [graphics](docs/graphics.md), [text](docs/text.md),
+[input](docs/input.md), [audio](docs/audio.md), [timers](docs/timers.md),
+[files](docs/files.md), [support](docs/support.md). The headers, in
+`include/jgame/`, have the full list of the methods.
 
 ## Building
 
@@ -105,14 +108,7 @@ canvas.BlitScaled(sprite, GFX::rect(80, 40, 32, 32));
 Font::Builtin().DrawText(canvas, 10, 60, "HELLO", white);
 ```
 
-To draw inside a window or a panel, move the origin and set a clipping:
-
-```cpp
-Canvas canvas(gfx->ScreenBitmap());
-canvas.SetOrigin(panel.LeftTop());
-canvas.SetClipping(GFX::rect(0, 0, panel.w, panel.h));
-canvas.Blit(icon, GFX::point(4, 4));     // 4 pixels from the corner of the panel
-```
+See [graphics](docs/graphics.md) for the rest.
 
 ## Notes
 
