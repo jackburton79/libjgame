@@ -1,9 +1,7 @@
 /*
  * Bytes.h
  *
- * Little-endian numbers in a byte buffer, whatever the machine, and a checksum
- * (FNV-1a): what a save file format needs. Header only: it needs nothing else
- * from the library.
+ * Little-endian numbers and a checksum, for save files.
  */
 #pragma once
 

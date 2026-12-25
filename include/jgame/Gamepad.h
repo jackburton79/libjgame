@@ -1,12 +1,8 @@
 /*
  * Gamepad.h
  *
- * Game controllers (the ones SDL knows as "game controllers": the usual pads
- * of consoles and PCs) as keys. Events::Pump() opens the pads as they are
- * plugged in and keeps their state, and Keyboard::IsKeyDown() and
- * Keyboard::WasKeyPressed() answer for them too, as if the keys they stand
- * for were pressed: a game that reads the keyboard works with a pad without
- * changing a line.
+ * Game controllers. They press keys, so a game that reads the keyboard works with
+ * them too:
  *
  *   left stick, D-pad     Up, Down, Left, Right
  *   A                     Space and Return
@@ -15,8 +11,6 @@
  *   Y                     R
  *   Start                 P
  *   Back                  Escape
- *
- * A stick or a trigger counts as pressed past half of its travel.
  */
 #pragma once
 
@@ -26,7 +20,6 @@ namespace jgame {
 
 class Gamepad {
 public:
-	// Whether at least one pad is plugged in
 	static bool IsConnected();
 
 private:

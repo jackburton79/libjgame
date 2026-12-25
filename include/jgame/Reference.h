@@ -12,13 +12,8 @@ namespace jgame {
 
 class Referenceable;
 
-// Holds a reference to a Referenceable, a Bitmap for example, and gives it back
-// when it goes away. It acquires one of its own: an object that was just made
-// has its maker's reference too, still to be released.
-//
-//   Bitmap* bitmap = Bitmap::Load("a.bmp");
-//   Reference<Bitmap> reference(bitmap);
-//   bitmap->Release();
+// Acquires an object, and releases it when it goes away. A new object must still be
+// released by who made it.
 template <typename T = Referenceable>
 class Reference {
 public:

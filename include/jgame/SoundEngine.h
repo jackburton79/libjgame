@@ -72,13 +72,9 @@ private:
 };
 
 
-// Everything goes through one audio device, opened the first time something
-// is played: the music stream, the one-shot samples and the raw buffer below
-// are mixed together in its callback. (Opening a device per sound does not
-// work on every platform; Haiku, for one, can't open several at once.)
+// Plays sound effects, music and a raw buffer (for movies), all together
 class SoundEngine {
 public:
-	// The mixer's output format
 	static const uint32 kMixSampleRate = 44100;
 
 	static bool Initialize();
@@ -88,7 +84,7 @@ public:
 
 	bool InitBuffers(bool stereo, bool bit16, uint16 sampleRate, uint32 bufferLen);
 	void DestroyBuffers();
-	// The audio thread reads from it: hold Lock() while adding samples
+	// Call Lock() before adding samples to it, and Unlock() after
 	SoundBuffer* Buffer();
 
 	bool Lock();
@@ -97,35 +93,25 @@ public:
 	void StartStopAudio();
 	bool IsPlaying();
 
-	// Plays `data` (already-decoded raw PCM, any channel count and rate) once.
-	// Unlike the single continuous ring buffer above (built for MVE movie
-	// audio, one stream at a time), this can overlap with the movie stream and
-	// with other PlaySample() calls, up to kMaxOneShots at a time. If every
-	// slot is busy, the one that has played longest is cut off rather than
-	// dropping the new sound. `volume` is 0-1. Returns a number for StopSample(),
-	// 0 if the sound isn't played.
+	// Plays a sound effect, 8 or 16 bit PCM. `volume` is from 0 to 1. Up to 8 sounds
+	// can play together: after that, the oldest is stopped. Returns an id for
+	// StopSample(), or 0 if it fails.
 	uint32 PlaySample(const uint8* data, uint32 dataSize, uint16 channels,
 		uint16 bitsPerSample, uint32 sampleRate, float volume = 1.0f);
-	// The same for 16 bit samples, what Synth gives
+	// For 16 bit samples, like the ones Synth makes
 	uint32 PlaySample(const std::vector<int16>& samples, uint16 channels,
 		uint32 sampleRate, float volume = 1.0f);
-	// Cuts a sound off. Does nothing if it has already ended.
 	void StopSample(uint32 id);
 
-	// Streams `stream` (which the engine takes over, any channel count and
-	// rate) as the music, after stopping the one already playing. `volume` is 0-1; a `fadeInMs` above 0
-	// raises the volume from silence over that time. Returns false if the
-	// audio device can't be opened (the stream is deleted).
+	// Plays `stream` as the music, in place of the current one. The engine deletes it
+	// when it is done. `volume` is from 0 to 1.
 	bool PlayStream(AudioStream* stream, float volume = 1.0f, uint32 fadeInMs = 0);
-	// Ends the stream; with `fadeOutMs` above 0 it fades out first.
 	void StopStream(uint32 fadeOutMs = 0);
 	void SetStreamVolume(float volume);
-	// Whether a stream is still playing (false once it ends or has faded out).
 	bool IsStreamPlaying() const;
-	// The stream that plays (or played last), NULL if none; the engine owns it
-	// and deletes it when another one replaces it.
+	// The current stream, or the last one played. The engine owns it.
 	AudioStream* Stream() const;
-	// Milliseconds of the current stream played so far.
+	// How long it has been playing
 	uint32 StreamPositionMs() const;
 	float StreamVolume() const;
 

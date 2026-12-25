@@ -1,8 +1,5 @@
 /*
  * Polygon.h
- *
- * A list of points, joined in the order they were added and the last to the
- * first. Canvas::StrokePolygon() and FillPolygon() draw it.
  */
 #pragma once
 
@@ -17,7 +14,7 @@ class Polygon {
 public:
 	Polygon();
 
-	// The rect that holds the points, kept up to date as they are added
+	// The rect that contains all the points
 	GFX::rect Frame() const;
 	void SetFrame(const int16 x_min, const int16 x_max,
 			const int16 y_min, const int16 y_max);

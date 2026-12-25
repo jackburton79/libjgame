@@ -4,12 +4,7 @@
  *  Created on: 11/ago/2012
  *      Author: stefano
  *
- * Time, in milliseconds, in three ways:
- *
- * - Ticks(), Wait() and WaitSync(), the clock and the way to keep the pace;
- * - named timers: Set() one, and ask it now and then whether it Expired();
- * - callbacks: AddOneShotTimer() and AddPeriodicTimer(). They are run by
- *   Events::Pump(), so on the game's own thread, and only if it is called.
+ * Clock, named timers and callbacks. Times are in milliseconds.
  */
 
 #pragma once
@@ -29,27 +24,26 @@ class Timer {
 public:
 	static bool Initialize();
 	static void TearDown();
-	// A timer that expires after `delay`. It takes the place of the one with the
-	// same name, which is deleted. TearDown() deletes them all.
+	// Starts a timer, replacing the one with the same name if there is one
 	static Timer* Set(const char* name, uint32 delay);
-	// Null if there is none by that name
+	// Null if it doesn't exist
 	static Timer* Get(const char* name);
 
 	bool Expired();
-	// Starts again from now, with the same delay
+	// Restarts it with the same delay
 	void Rearm();
 
 	static void Wait(uint32 delay);
-	// Waits until `maxDelay` after `start` (a time from Ticks()); not at all if it
-	// is past already
+	// Waits until `maxDelay` after `start`, for a steady frame rate:
+	// `start` is what Ticks() returned at the beginning of the frame
 	static void WaitSync(uint32 start, uint32 maxDelay);
-	// `func` is called with `parameter`, once or every `interval`. They return the
-	// number of the timer, 0 if it can't be made.
+	// Call `func` once, or every `interval`. Events::Pump() runs the callbacks.
+	// They return an id, or 0 if they fail.
 	static int AddOneShotTimer(uint32 time, timer_function func, void* parameter);
 	static int AddPeriodicTimer(uint32 interval, timer_function func, void* parameter);
 	static void RemovePeriodicTimer(int id);
 
-	// Since SDL was started
+	// The time since SDL was started
 	static uint32 Ticks();
 
 	class Functor {

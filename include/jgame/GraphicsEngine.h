@@ -1,14 +1,8 @@
 /*
  * GraphicsEngine.h
  *
- * The window and the screen. The screen is a Bitmap as big as Initialize() says:
- * a game draws on it with a Canvas, and Update() shows it, scaled to the window.
- * One frame is:
- *
- *   Events::Pump();
- *   Canvas canvas(gfx->ScreenBitmap());
- *   ...
- *   gfx->Update();
+ * The window and the screen. Draw on ScreenBitmap(), then call Update() to
+ * show it.
  */
 #pragma once
 
@@ -23,22 +17,17 @@ class GraphicsEngine {
 public:
 	struct RenderContext;
 
-	// The only one there is: null before Initialize() and after Destroy(), which
-	// stops SDL altogether
 	static GraphicsEngine* Get();
 	static void Destroy();
 
-	// What a pixel of the mask does to the one drawn there, in
-	// Canvas::BlitMasked(). Any other value is like MASK_NO_MASK.
+	// The values of the mask in Canvas::BlitMasked()
 	enum MASK_VALUES {
-		MASK_NO_MASK = 0,		// draws it
-		MASK_SHADE = 1,			// draws one in four
-		MASK_COMPLETELY = 255	// leaves it out
+		MASK_NO_MASK = 0,		// draw the pixel
+		MASK_SHADE = 1,			// draw one pixel in four
+		MASK_COMPLETELY = 255	// don't draw it
 	};
 
-	// The blits here and below are the old ones, to be taken away: Canvas does
-	// the same on any bitmap, the screen's one included. (These change the
-	// destination rect, to the part that was drawn)
+	// Deprecated: use Canvas. See MIGRATING.md.
 	[[deprecated("use Canvas::Blit()")]]
 	static bool BlitBitmap(const Bitmap* sourceBitmap, GFX::rect* sourceRect,
 						   Bitmap* destBitmap, GFX::rect* destRect);
@@ -66,69 +55,54 @@ public:
 					  GFX::rect* sourceRect,
 					  GFX::rect* destRect);
 
-	// Nothing is drawn on the screen out of `rect`, until another one is set or it
-	// is taken away with null. The canvases follow it, besides their own
-	// clipping (which is usually all it takes, see Canvas::SetClipping()).
+	// Limits all the drawing on the screen to `rect`; null removes the limit.
+	// Usually Canvas::SetClipping() is enough.
 	void SetClipping(const GFX::rect* rect);
 
 	enum VIDEOMODE_FLAGS {
 		VIDEOMODE_WINDOWED = 0,
 		VIDEOMODE_FULLSCREEN = 1,
-		// Scale the screen to the window without smoothing (for pixel art)
+		// No smoothing when scaling, for pixel art
 		VIDEOMODE_PIXELATED = 2
 	};
-	// Opens a window called `caption` with a screen of `width` by `height` pixels in
-	// it, shown `scale` times bigger. `flags` are VIDEOMODE_FLAGS. False if it can't.
+	// Opens a window with a screen of `width` x `height` pixels, shown `scale` times
+	// bigger. `flags` are VIDEOMODE_FLAGS. Returns false if it fails.
 	static bool Initialize(const char* caption, uint16 width, uint16 height,
 		uint16 scale = 1, uint16 flags = VIDEOMODE_WINDOWED);
-	// Without the window, which the first SetVideoMode() opens
 	[[deprecated("use the one that opens the window")]]
 	static bool Initialize();
 
-	// The rest changes what there is, while the game runs.
-
-	// Another screen, of `width` by `height` pixels, black, in the same window: the
-	// ScreenBitmap() there was is released. Of the `flags` only VIDEOMODE_PIXELATED
-	// counts, for full screen there is SetFullscreen(). It has always 32 bits per
-	// pixel, whatever `depth` says. Throws std::runtime_error if it fails.
+	// Changes the resolution of the screen, and replaces ScreenBitmap(). `depth` is
+	// ignored, and so is VIDEOMODE_FULLSCREEN: use SetFullscreen(). Throws
+	// std::runtime_error if it fails.
 	void SetVideoMode(uint16 width, uint16 height, uint16 depth, uint16 flags);
-	// The window can have a size of its own: the screen is scaled to fit it,
-	// keeping its proportions. In full screen it is the size for when the window
-	// comes back. Where the window is always the whole screen (Android, iOS) it does
-	// nothing.
+	// Changes the size of the window, not the resolution of the screen
 	void SetWindowSize(uint16 width, uint16 height);
-	// Full screen on and off while the game runs (VIDEOMODE_FULLSCREEN is only
-	// read when the window is made). The window keeps its own size for when
-	// it comes back. Where the window is always full screen (Android, iOS) there is
-	// nothing to switch: CanToggleFullscreen() is false, IsFullscreen() is true
-	// and SetFullscreen() does nothing, so a game can leave the option out.
+	// On phones and tablets it is always full screen: CanToggleFullscreen() is false
 	bool IsFullscreen() const;
 	void SetFullscreen(bool on);
 	bool CanToggleFullscreen() const;
-	// The SDL window and renderer the engine draws on (null before SetVideoMode())
 	SDL_Window* Window() const;
 	SDL_Renderer* Renderer() const;
-	// Remembers the size and the flags of the screen, to go back to them after
-	// another SetVideoMode()
+	// Saves the current video mode, to restore it after a SetVideoMode()
 	void SaveCurrentMode();
 	void RestorePreviousMode();
 
 	GFX::rect ScreenFrame() const;
-	// Update() shows the screen moved by so many pixels, to shake it for example
+	// Shows the screen moved by `point`, for example to shake it
 	void SetRenderingOffset(const GFX::point& point);
 
 	void SetWindowCaption(const char* caption);
 
-	// The screen, to draw on. Null before SetVideoMode(), and another one after
-	// each call to it: the engine owns it.
+	// The bitmap to draw on. The engine owns it, and SetVideoMode() replaces it.
 	Bitmap* ScreenBitmap();
-	// Shows in the window what was drawn on the screen
+	// Shows what was drawn
 	void Update();
 
-	// The screen as a BMP file
+	// Saves the screen as a BMP
 	bool SaveScreenshot(const char* path);
 
-	// How bright Update() shows the screen: 255 as it is, 0 black
+	// The brightness, from 0 (black) to 255 (normal)
 	void SetFade(uint16 value);
 
 private:

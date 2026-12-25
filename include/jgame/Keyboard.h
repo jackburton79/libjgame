@@ -10,10 +10,9 @@
 
 namespace jgame {
 
-// Live keyboard state, and whether typed text is delivered
+// The keyboard, the game controllers and the touch controls
 class Keyboard {
 public:
-	// The keys games can poll. Kept independent from SDL.
 	enum Key {
 		KEY_NONE = 0,
 		KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
@@ -21,8 +20,6 @@ public:
 		KEY_E, KEY_P, KEY_R, KEY_Z, KEY_X,
 		KEY_SPACE, KEY_RETURN, KEY_ESCAPE,
 		KEY_LSHIFT, KEY_RSHIFT,
-		// The rest of the letters, the digits (the top row), the function keys and the
-		// editing and modifier keys
 		KEY_B, KEY_C, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K,
 		KEY_L, KEY_M, KEY_N, KEY_O, KEY_Q, KEY_T, KEY_U, KEY_V,
 		KEY_Y,
@@ -35,19 +32,16 @@ public:
 
 	static bool IsShiftPressed();
 
-	// Whether the key is held down right now. The keys a game controller or the
-	// touch controls stand for count too (see Gamepad.h and TouchControls.h), and
-	// so does the Back key of a phone, as Escape.
+	// Whether the key is held down. On phones the Back key is Escape.
 	static bool IsKeyDown(Key key);
-	// Whether the key went down in the last Events::Pump(). With `repeats`, also
-	// again and again while it is held down: for Backspace in a text field.
+	// Whether the key was pressed since the last Events::Pump(). With `repeats` it is
+	// also true while the key repeats, for Backspace in a text field.
 	static bool WasKeyPressed(Key key, bool repeats = false);
 
-	// Text input (the characters typed, as the layout makes them) is on while a
-	// text field has the focus.
+	// Call StartTextInput() when a text field gets the focus
 	static void StartTextInput();
 	static void StopTextInput();
-	// The characters typed in the last Events::Pump(), in UTF-8
+	// The text typed since the last Events::Pump(), in UTF-8
 	static const std::string& TypedText();
 
 private:
