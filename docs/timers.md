@@ -55,11 +55,11 @@ Timer::AddOneShotTimer(3000, HideMessage, message);
 
 int id = Timer::AddPeriodicTimer(500, BlinkCursor, nullptr);
 ...
-Timer::RemovePeriodicTimer(id);
+Timer::RemoveTimer(id);
 ```
 
 `Events::Pump()` calls the functions, so they can safely use the data of the game,
 but they run only when you call it.
 
-A one shot timer can't be cancelled: the parameter must still exist when it
-expires.
+`RemoveTimer()` cancels both kinds. Do it before you delete what you passed as the
+parameter. If the timer has already ended, it does nothing.
