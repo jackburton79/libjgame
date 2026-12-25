@@ -15,6 +15,7 @@ deprecated and will be removed. If your game is built with `-Werror`, add
 | `bitmap->FillCircle()` | `canvas.FillCircle()`: a pixel larger, take 1 from the radius for the same picture |
 | `bitmap->FillRectDithered(rect, color, level)` | `canvas.FillRect(rect, color, Pattern::Dither(level))` |
 | `font.DrawText(bitmap, ...)`, `DrawCentered()`, `TouchControls::Draw(bitmap)` | the same with a `canvas` |
+| `bitmap->SetAlpha(255, false)` | `bitmap->SetAlpha(255)`: 255 is opaque |
 | `GraphicsEngine::Initialize()`, `SetVideoMode()`, `SetWindowSize()`, `SetWindowCaption()` to start | `GraphicsEngine::Initialize(caption, width, height, scale, flags)` |
 | `GFX::kPaletteYellow`, `kPaletteRed`... | gone: `GFX::Palette(color, color)` makes one |
 | `bitmap->GetMirrored()` | gone: `Clone()`, then `Mirror()` |

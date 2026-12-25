@@ -9,7 +9,6 @@
 #include <jgame/Canvas.h>
 #include <jgame/GraphicsDefs.h>
 #include <jgame/GraphicsEngine.h>
-#include <jgame/Log.h>
 #include <jgame/Polygon.h>
 
 #include <algorithm>
@@ -142,18 +141,21 @@ Bitmap::SetColorKey(uint8 r, uint8 g, uint8 b, bool on)
 
 
 void
+Bitmap::SetAlpha(uint8 value)
+{
+	// An opaque bitmap is not blended: SDL can't do it with an 8 bit one. The ones
+	// with an alpha in each pixel still are.
+	bool blend = value < 255 || fSurface->format->Amask != 0;
+	SDL_SetSurfaceAlphaMod(fSurface, value);
+	SDL_SetSurfaceBlendMode(fSurface,
+		blend ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+}
+
+
+void
 Bitmap::SetAlpha(uint8 value, bool on)
 {
-	if (value == 255) {
-		std::cerr << Log::InRed("BUG! SetAlpha(255) fails. Use SetAlpha(254)!") << std::endl;
-		value = 254;		
-	}
-
-	SDL_SetSurfaceAlphaMod(fSurface, value);
-	if (on)
-		SDL_SetSurfaceBlendMode(fSurface, SDL_BLENDMODE_BLEND);
-	//else
-		//SDL_SetSurfaceBlendMode(fSurface, SDL_BLENDMODE_NONE);
+	SetAlpha(on ? value : 255);
 }
 
 

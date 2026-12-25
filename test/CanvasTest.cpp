@@ -502,6 +502,61 @@ TestPattern()
 }
 
 
+// 255 must bring back the bitmap as it was, whatever its depth
+static void
+TestAlpha(int depth)
+{
+	Bitmap* sprite = NewBitmap(4, 4, depth);
+	Canvas(sprite).Clear(sprite->MapRGBColor(200, 200, 200));
+	Bitmap* target = NewBitmap(4, 4, 32);
+	Canvas canvas(target);
+
+	canvas.Blit(sprite, GFX::point(0, 0));
+	const uint32 opaque = target->GetPixel(0, 0);
+	canvas.Clear();
+	sprite->SetAlpha(127);
+	canvas.Blit(sprite, GFX::point(0, 0));
+	const int half = target->GetPixel(0, 0) & 0xff;
+	CHECK(half > 90 && half < 110, "%d bits, half opaque: %d", depth, half);
+
+	canvas.Clear();
+	sprite->SetAlpha(255);
+	CHECK(canvas.Blit(sprite, GFX::point(0, 0)) && target->GetPixel(0, 0) == opaque,
+		"%d bits, opaque again", depth);
+	canvas.Clear();
+	CHECK(canvas.BlitScaled(sprite, GFX::rect(0, 0, 2, 2)) && target->GetPixel(0, 0) == opaque,
+		"%d bits, opaque and scaled", depth);
+
+	sprite->Release();
+	target->Release();
+}
+
+
+// The alpha of the single pixels outlives SetAlpha(255)
+static void
+TestPixelAlpha()
+{
+	SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0, 4, 4, 32,
+		SDL_PIXELFORMAT_ARGB8888);
+	SDL_FillRect(surface, nullptr, SDL_MapRGBA(surface->format, 200, 200, 200, 0));
+	uint8 file[1024];
+	SDL_RWops* memory = SDL_RWFromMem(file, sizeof(file));
+	SDL_SaveBMP_RW(surface, memory, 0);
+	const size_t size = SDL_RWtell(memory);
+	SDL_RWclose(memory);
+	SDL_FreeSurface(surface);
+
+	Bitmap* sprite = Bitmap::Load(file, size);
+	Bitmap* target = NewBitmap(4, 4, 32);
+	sprite->SetAlpha(127);
+	sprite->SetAlpha(255);
+	Canvas(target).Blit(sprite, GFX::point(0, 0));
+	CHECK(Drawn(target).count == 0, "a transparent pixel was drawn");
+	sprite->Release();
+	target->Release();
+}
+
+
 int
 main()
 {
@@ -511,6 +566,7 @@ main()
 	const int depths[] = { 8, 16, 24, 32 };
 	for (int depth : depths) {
 		TestShapes(depth);
+		TestAlpha(depth);
 		for (int targetDepth : depths)
 			TestScaled(depth, targetDepth);
 	}
@@ -520,6 +576,7 @@ main()
 	TestShapesOriginAndClip();
 	TestPutPixelAfterBlit();
 	TestPattern();
+	TestPixelAlpha();
 	TestEngineClipping();
 
 	if (sFailures == 0)
