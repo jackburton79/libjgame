@@ -55,9 +55,13 @@ public:
 
 	// The colour that is transparent when the bitmap is drawn
 	bool GetColorKey(uint32& colorKey) const;
-	void SetColorKey(uint32 key, bool on = true);
+	void SetColorKey(uint32 key);
+	void SetColorKey(const GFX::Color& color);
+	void ClearColorKey();
+	[[deprecated("use the one without `on`, or ClearColorKey()")]]
+	void SetColorKey(uint32 key, bool on);
+	[[deprecated("use the one with a GFX::Color")]]
 	void SetColorKey(uint8 r, uint8 g, uint8 b, bool on = true);
-	void ClearColorKey() { SetColorKey(0, false); };
 	// The opacity, from 0 to 255 (opaque)
 	void SetAlpha(uint8 value);
 	[[deprecated("use the one without `on`: 255 is opaque")]]

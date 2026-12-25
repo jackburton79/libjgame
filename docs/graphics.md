@@ -80,8 +80,8 @@ tile->ImportData(pixels, 64, 64);
 bitmap see-through, from 0 (invisible) to 255 (opaque):
 
 ```cpp
-sprite->SetColorKey(255, 0, 255);       // magenta is transparent
-sprite->SetAlpha(128);                  // half see-through
+sprite->SetColorKey(GFX::Color(255, 0, 255));   // magenta is transparent
+sprite->SetAlpha(128);                          // half see-through
 ```
 
 Both only matter when the bitmap is drawn on another one.

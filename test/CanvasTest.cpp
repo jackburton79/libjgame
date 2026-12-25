@@ -502,6 +502,32 @@ TestPattern()
 }
 
 
+// A colour or its number are the same key, and it can be taken away
+static void
+TestColorKey(int depth)
+{
+	Bitmap* sprite = NewBitmap(4, 4, depth);
+	Canvas(sprite).Clear(GFX::Color(200, 200, 200));
+	Bitmap* target = NewBitmap(4, 4, 32);
+
+	uint32 key = 0;
+	CHECK(!sprite->GetColorKey(key), "%d bits, a key nobody set", depth);
+	sprite->SetColorKey(GFX::Color(200, 200, 200));
+	CHECK(sprite->GetColorKey(key) && key == sprite->GetPixel(0, 0), "%d bits, key %u",
+		depth, key);
+	Canvas(target).Blit(sprite, GFX::point(0, 0));
+	CHECK(Drawn(target).count == 0, "%d bits, the key was drawn", depth);
+
+	sprite->ClearColorKey();
+	CHECK(!sprite->GetColorKey(key), "%d bits, the key is still there", depth);
+	Canvas(target).Blit(sprite, GFX::point(0, 0));
+	CHECK(Drawn(target).count == 16, "%d bits, not drawn without a key", depth);
+
+	sprite->Release();
+	target->Release();
+}
+
+
 // 255 must bring back the bitmap as it was, whatever its depth
 static void
 TestAlpha(int depth)
@@ -566,6 +592,7 @@ main()
 	const int depths[] = { 8, 16, 24, 32 };
 	for (int depth : depths) {
 		TestShapes(depth);
+		TestColorKey(depth);
 		TestAlpha(depth);
 		for (int targetDepth : depths)
 			TestScaled(depth, targetDepth);

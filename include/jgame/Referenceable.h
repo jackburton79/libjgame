@@ -48,6 +48,4 @@ private:
 };
 
 
-extern void ReleaseAndNil(Referenceable*& );
-
 } // namespace jgame
