@@ -41,21 +41,13 @@ public:
 	// They return an id, or 0 if they fail.
 	static int AddOneShotTimer(uint32 time, timer_function func, void* parameter);
 	static int AddPeriodicTimer(uint32 interval, timer_function func, void* parameter);
+	// Its function won't be called any more. Does nothing if the timer has ended.
+	static void RemoveTimer(int id);
+	[[deprecated("use RemoveTimer()")]]
 	static void RemovePeriodicTimer(int id);
 
 	// The time since SDL was started
 	static uint32 Ticks();
-
-	class Functor {
-	public:
-		Functor(timer_function func, void* parameter);
-		timer_function& Function();
-		void* Parameter();
-
-	private:
-		timer_function fFunction;
-		void* fParameter;
-	};
 
 private:
 	friend class Events;
@@ -65,9 +57,11 @@ private:
 	// The SDL event the callbacks are posted with, for Events::Pump() to run
 	static uint32 _EventType();
 	static bool _IsTimerEvent(uint32 type, int32 code);
-	static void _PostEvent(Functor* functor);
-	static uint32 _OneShotCallback(uint32 interval, void* functor);
-	static uint32 _PeriodicCallback(uint32 interval, void* functor);
+	static void _PostEvent(void* id);
+	static uint32 _OneShotCallback(uint32 interval, void* id);
+	static uint32 _PeriodicCallback(uint32 interval, void* id);
+	static int _AddTimer(uint32 time, timer_function func, void* parameter,
+		bool periodic);
 
 	uint32 fDelay;
 	uint32 fExpirationTime;
