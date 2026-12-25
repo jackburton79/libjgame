@@ -11,8 +11,7 @@ game's `main()`.
 
 ## What the game needs
 
-1. **`main()` in a file that includes `<jgame/Main.h>`**: on Android SDL calls
-   it `SDL_main()` and runs it from `libmain.so`.
+1. **`main()` in a file that includes `<jgame/Main.h>`**.
 
 2. **A `CMakeLists.txt` at its top** that, on Android, makes a shared library
    called `main` instead of the executable, linked with `jgame`:
