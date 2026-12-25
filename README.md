@@ -19,8 +19,10 @@ It runs on Linux, macOS and Android.
 | `streams/`  | `FileStream`, `MemoryStream`, `StringStream`, `EncryptedStream` |
 | `support/`  | `Path`, `Platform`, `Log`, `Rng`, zlib decompression, reference counting |
 
-How to use them: [graphics](docs/graphics.md). The headers, in `include/jgame/`,
-have the full list of the methods.
+How to use them: [graphics](docs/graphics.md), [text](docs/text.md),
+[input](docs/input.md), [audio](docs/audio.md), [timers](docs/timers.md),
+[files](docs/files.md), [support](docs/support.md). The headers, in
+`include/jgame/`, have the full list of the methods.
 
 ## Building
 
