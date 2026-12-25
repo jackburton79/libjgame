@@ -4,8 +4,7 @@
  *  Created on: 23/ago/2013
  *      Author: stefano
  *
- * Reads another stream while decrypting it: a XOR with a key that is repeated,
- * after two bytes that are skipped. It can't write.
+ * Decrypts another stream (XOR with a key). Read only.
  */
 
 #pragma once
@@ -16,9 +15,8 @@ namespace jgame {
 
 class EncryptedStream : public Stream {
 public:
-	// Takes over what `stream` has (see Stream::Adopt()), which is still to be
-	// deleted. `key` is not copied: it must last as long as this. Throws
-	// std::runtime_error if the key is empty or the stream too short.
+	// Adopts `stream` (see Stream::Adopt()). Doesn't copy `key`. Throws
+	// std::runtime_error if it fails.
 	EncryptedStream(Stream* stream, const uint8* key, size_t keyLength);
 	virtual ~EncryptedStream();
 

@@ -1,9 +1,7 @@
 /*
  * Rng.h
  *
- * Small deterministic RNG (SplitMix64). std::mt19937 is portable but the
- * <random> distributions are not, and a seed must give the same sequence
- * everywhere. Header only: it needs nothing else from the library.
+ * Random numbers. The same seed gives the same numbers on every system.
  */
 #pragma once
 

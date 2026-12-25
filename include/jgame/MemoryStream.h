@@ -1,8 +1,7 @@
 /*
  * MemoryStream.h
  *
- * A block of memory as a Stream. Its size is fixed: what is written past the end is
- * left out.
+ * A stream on a block of memory of a fixed size.
  */
 #pragma once
 
@@ -13,10 +12,8 @@ namespace jgame {
 
 class MemoryStream : public Stream {
 public:
-	// On `data`, without copying it: it must last as long as the stream, which frees
-	// it with delete[] if `owns`
+	// Doesn't copy `data`. If `owns` is true it frees it with delete[].
 	MemoryStream(const uint8 *data, size_t size, bool owns = false);
-	// On a new block of memory, not set to anything
 	MemoryStream(size_t size);
 	virtual ~MemoryStream();
 	

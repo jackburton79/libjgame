@@ -1,8 +1,7 @@
 /*
  * Mouse.h
  *
- * What the mouse did up to the last Events::Pump(), in the pixels of the game's
- * screen, whatever the size of the window. A finger on a touch screen counts as
+ * The mouse, in the pixels of the screen bitmap. On a touch screen a finger works as
  * the left button.
  *
  *   Events::Pump();
@@ -27,18 +26,16 @@ public:
 
 	struct ButtonEvent {
 		Button button;
-		bool pressed;		// false when it was released
-		GFX::point where;	// where the mouse was then
+		bool pressed;		// false: released
+		GFX::point where;
 	};
 
-	// The buttons that went down or up since the Pump() before, in order: with the
-	// place of each, as the mouse may have moved on
+	// The buttons pressed and released since the last Events::Pump(), in order
 	static const std::vector<ButtonEvent>& ButtonEvents();
 
-	// Where it is now. It can be out of the screen, where the window has borders.
+	// It can be outside the screen, if the window has black borders
 	static GFX::point Position();
 	static bool IsButtonDown(Button button);
-	// Whether it is over the window: Position() stays the last one if it isn't
 	static bool IsInWindow();
 
 private:

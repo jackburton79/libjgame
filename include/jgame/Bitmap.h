@@ -4,15 +4,10 @@
  *  Created on: 29/mag/2012
  *      Author: Stefano Ceccherini
  *
- * A picture in memory: its pixels, its palette if it has 8 bits per pixel, and
- * what of it is transparent. To draw on it make a Canvas (see Canvas.h).
+ * An image in memory. To draw on it, use a Canvas.
  *
- * Bitmaps are reference counted. A new one (also from Load() and Clone()) has
- * one reference, its maker's, to give back with Release():
- *
- *   Bitmap* bitmap = new Bitmap(16, 16, 32);
- *   ...
- *   bitmap->Release();
+ * Bitmaps are reference counted: call Release() when you are done with one you
+ * made with new, Load() or Clone().
  */
 
 #pragma once
@@ -29,54 +24,44 @@ class GraphicsEngine;
 class Polygon;
 class Bitmap : public AutoDeletingReferenceable {
 public:
-	// 8, 16, 24 or 32 bits per pixel. Throws std::runtime_error if it can't be made.
+	// 8, 16, 24 or 32 bits per pixel. Throws std::runtime_error if it fails.
 	Bitmap(uint16 width, uint16 height, uint16 bitsPerPixel);
-	// Copies pixels that are ready in memory: `height` rows of `width` pixels, one
-	// after the other, of the bitmap's depth. What doesn't fit is left out.
+	// Copies `width` x `height` pixels, in the bitmap's format
 	void ImportData(const void *data, uint32 width, uint32 height);
 
-	// For reading or writing the pixels directly, between Lock() and Unlock():
-	// Height() rows, Pitch() bytes from each other
+	// Call Lock() before using Pixels(), and Unlock() after. Each row is Pitch()
+	// bytes long.
 	bool Lock() const;
 	void Unlock() const;
 
 	void* Pixels() const;
-	// In the bitmap's format. The point must be inside the bitmap: it isn't checked.
+	// (x, y) must be inside the bitmap
 	uint32 GetPixel(uint16 x, uint16 y) const;
 
-	// The position (see SetPosition()) and the size
 	GFX::rect Frame() const;
 	uint16 Width() const;
 	uint16 Height() const;
 	uint16 Pitch() const;
 	uint16 BitsPerPixel() const;
 
-	// A point kept with the bitmap for whoever wants it, e.g. where the picture is
-	// held when it is drawn: drawing doesn't look at it
+	// A point the game can use as it likes. It doesn't affect drawing.
 	void SetPosition(uint16 x, uint16 y);
 
-	// The palette, of an 8 bit bitmap: `num` colours from the number `start`, or
-	// all of them
+	// The palette, for 8 bit bitmaps
 	void SetColors(const GFX::Color* colors, uint8 start, int num);
 	void SetColors(const GFX::Color& color, uint8 start, int num);
 	void GetPalette(GFX::Palette& palette) const;
 	void SetPalette(const GFX::Palette& palette);
 
-	// What is transparent when the bitmap is blitted: the pixels of one colour
-	// (in an 8 bit bitmap a number is the index in the palette). GetColorKey() is
-	// false if there is none.
+	// The colour that is transparent when the bitmap is drawn
 	bool GetColorKey(uint32& colorKey) const;
 	void SetColorKey(uint32 key, bool on = true);
 	void SetColorKey(uint8 r, uint8 g, uint8 b, bool on = true);
 	void ClearColorKey() { SetColorKey(0, false); };
-	// How opaque all of it is, from 0 to 254 (255 is taken as 254). With `on`
-	// false a bitmap that was see-through stays so.
+	// The opacity, from 0 to 254
 	void SetAlpha(uint8 alphaValue, bool on = true);
 
-	// The old way to draw, to be taken away: Canvas has the same methods, that
-	// follow its origin and its clipping. Two have another size there:
-	// StrokeRect() is a pixel smaller, as big as FillRect(), and FillCircle() a
-	// pixel larger, as big as StrokeCircle().
+	// Deprecated: use Canvas. See MIGRATING.md.
 	[[deprecated("use Canvas::Clear()")]]
 	void Clear(uint32 color = 0);
 	[[deprecated("use Canvas::PutPixel()")]]
@@ -94,11 +79,6 @@ public:
 
 	[[deprecated("use Canvas::FillRect()")]]
 	void FillRect(const GFX::rect& rect, const uint32 color);
-	// Paints only some of the rect's pixels, in a regular pattern (an ordered
-	// dither): `level` of every kDitherLevels, so 0 paints nothing, half of
-	// them is a chequerboard and kDitherLevels is a plain FillRect(). It
-	// darkens or tints what is there without blending. The pattern follows
-	// the bitmap, not the rect, so rects next to each other fit together.
 	static const uint8 kDitherLevels = 16;
 	[[deprecated("use Canvas::FillRect() with a Pattern")]]
 	void FillRectDithered(const GFX::rect& rect, const uint32 color, uint8 level);
@@ -118,25 +98,22 @@ public:
 	[[deprecated("use Canvas::Blit()")]]
 	void BlitTo(Bitmap* target, const GFX::point& where) const;
 
-	// From a colour in the bitmap's format to its components, and back (in an 8 bit
-	// bitmap, to the nearest colour of the palette)
+	// Convert a colour from the bitmap's format, and to it
 	void GetRGBColor(uint32 color, uint8& r, uint8& g, uint8& b);
 	uint32 MapRGBColor(const uint8 r, const uint8 g, const uint8 b);
 
-	// Left to right. Mirrors the bitmap itself, and moves its position left by its width
-	// (not below 0). To keep the original, mirror a Clone().
+	// Flips the bitmap left to right, and moves its position left by its width
 	void Mirror();
-	// Upside down, the bitmap itself
+	// Flips the bitmap upside down
 	void Flip();
 
-	// A copy, with its own pixels
 	Bitmap* Clone() const;
 
-	// From a BMP, in a file or in memory. Null if it can't be read.
+	// Loads a BMP. Returns null if it can't.
 	static Bitmap* Load(const char* fileName);
 	static Bitmap* Load(const void* data, const size_t size);
 
-	// As a BMP; false if the file can't be written
+	// Saves as a BMP
 	bool Save(const char* fileName) const;
 	void Dump() const;
 
@@ -157,9 +134,8 @@ protected:
 };
 
 
-// A bitmap on pixels that are in memory already, without copying them: rows of
-// `width` pixels one after the other, `depth` bits each. They must last as long as
-// the bitmap, which frees them with delete[] if `ownsData`.
+// A bitmap that uses existing pixels, without copying them. If `ownsData` is true
+// it frees them with delete[].
 class DataBitmap : public Bitmap {
 public:
 	DataBitmap(void* data, uint16 width, uint16 height, uint16 depth, bool ownsData);

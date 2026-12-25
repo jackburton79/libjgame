@@ -17,8 +17,8 @@ public:
 	ZLibDecompressor();
 	~ZLibDecompressor();
 
-	// Decompresses the whole input at once. `outputSize` is how big the output
-	// buffer is, and gets how much of it was used. 0 if all went well, or -1.
+	// `outputSize` is the size of the output buffer, and gets the number of bytes written.
+	// Returns 0, or -1 if it fails.
 	static status_t DecompressBuffer(const void* inputBuffer,
 								const size_t& inputSize,
 								void* outputBuffer,
