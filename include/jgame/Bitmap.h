@@ -58,8 +58,10 @@ public:
 	void SetColorKey(uint32 key, bool on = true);
 	void SetColorKey(uint8 r, uint8 g, uint8 b, bool on = true);
 	void ClearColorKey() { SetColorKey(0, false); };
-	// The opacity, from 0 to 254
-	void SetAlpha(uint8 alphaValue, bool on = true);
+	// The opacity, from 0 to 255 (opaque)
+	void SetAlpha(uint8 value);
+	[[deprecated("use the one without `on`: 255 is opaque")]]
+	void SetAlpha(uint8 value, bool on);
 
 	// Deprecated: use Canvas. See MIGRATING.md.
 	[[deprecated("use Canvas::Clear()")]]
